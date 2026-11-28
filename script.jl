@@ -289,6 +289,40 @@ heat_e = sos_cluster_heatmap(clusters_e; title="Environmental: SOS clusters")
 heat_e
 save("figures/Env SOS clusters.png", heat_e)
 
+# The ages of the clustered nodes: one line per SOS cluster (of more than one node) of the
+# divergent nodes above the lower cutoff LOWTHRESHOLD, which takes in the rms > THRESHOLD
+# nodes as well. The clusters are sorted by their oldest node, oldest at the top.
+const LOWTHRESHOLD = 1.5
+lowdivergent_g = divergent_nodes(res_g; by=METRIC, threshold=LOWTHRESHOLD)
+lowdivergent_e = divergent_nodes(res_e; by=METRIC, threshold=LOWTHRESHOLD)
+lowclusters_g = sos_clusters(
+    sos_distances(res_g, lowdivergent_g; minoverlap=MINOVERLAP),
+    lowdivergent_g;
+    simcut=SIMCUT,
+)
+lowclusters_e = sos_clusters(
+    sos_distances(res_e, lowdivergent_e; minoverlap=MINOVERLAP),
+    lowdivergent_e;
+    simcut=SIMCUT,
+)
+function cluster_ages(lowclusters, metric, title)
+    return cluster_age_figure(
+        cluster_age_rows(tree, lowclusters, metric); title, xlabel="node age (Myr)"
+    )
+end
+cluster_ages_g = cluster_ages(
+    lowclusters_g, metric_g, "Geographic: $METRIC > $LOWTHRESHOLD SOS clusters by node age"
+)
+cluster_ages_g
+save("figures/Geo SOS clusters by node age.png", cluster_ages_g)
+cluster_ages_e = cluster_ages(
+    lowclusters_e,
+    metric_e,
+    "Environmental: $METRIC > $LOWTHRESHOLD SOS clusters by node age",
+)
+cluster_ages_e
+save("figures/Env SOS clusters by node age.png", cluster_ages_e)
+
 ### ---- The node explorers ---- ###
 
 # The interactive entry point: the fan tree with the divergent nodes marked, next to the

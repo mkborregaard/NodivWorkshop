@@ -128,6 +128,133 @@ function cluster_nodecolors(clusters; unclustered=:gray70)
 end
 
 """
+    node_ages(tree, nodes)
+
+A Dict of node name => the age of the node in `nodes`: the height of the tips above it, in
+the units of the branch lengths of `tree`. Assumes an ultrametric tree (measured from the
+highest tip).
+"""
+function node_ages(tree, nodes)
+    top = maximum(heightstoroot(tree))
+    return Dict(n => top - heighttoroot(tree, n) for n in nodes)
+end
+
+# The members of each cluster of more than one node in `clusters`, by its label
+function _cluster_members(clusters)
+    members = Dict(l => String[] for l in values(clusters.labels))
+    for (n, c) in clusters.groups
+        haskey(clusters.labels, c) && push!(members[clusters.labels[c]], n)
+    end
+    return members
+end
+
+# Vertical offsets that spread the `ages` of the nodes on one row where they are within
+# `tol` of each other, so their markers do not hide each other; at most `spread` either way
+function _age_jitter(ages, tol; spread=0.3)
+    offsets = zeros(length(ages))
+    ord = sortperm(ages)
+    i = 1
+    while i <= length(ord)
+        j = i
+        while j < length(ord) && ages[ord[j + 1]] - ages[ord[j]] <= tol
+            j += 1
+        end
+        k = j - i + 1
+        if k > 1
+            step = 2spread / max(k - 1, 2)
+            offsets[ord[i:j]] .= ((1:k) .- (k + 1) / 2) .* step
+        end
+        i = j + 1
+    end
+    return offsets
+end
+
+"""
+    cluster_age_rows(tree, clusters, values; tol=nothing)
+
+The nodes of the SOS clusters of more than one node in `clusters` (an `SOSClusters` from
+Nodiv's `sos_clusters`), one row per cluster, for [`cluster_age_figure`](@ref), the
+clusters sorted by the age of their oldest node, oldest first. `values` is a node => value
+Dict, e.g. of rms.
+
+A DataFrame with a line per node: `row` (1 to the number of clusters), `cluster` (its label
+in `clusters`), `node`, `age` (from [`node_ages`](@ref)), `value`, `color` (the colour of
+the cluster, as in `cluster_tree` and `sos_cluster_heatmap`) and `y`, the row with the
+nodes whose ages are within `tol` of each other spread around it (by default 1% of the age
+of the oldest node).
+"""
+function cluster_age_rows(tree, clusters, values; tol=nothing)
+    members = _cluster_members(clusters)
+    ages = node_ages(tree, clusters.nodes)
+    tol = something(tol, 0.01 * maximum(Base.values(ages); init=0.0))
+    colors = cluster_colors(length(clusters.labels))
+    rows = DataFrame(;
+        row=Int[],
+        cluster=Int[],
+        node=String[],
+        age=Float64[],
+        value=Float64[],
+        color=RGBAf[],
+        y=Float64[],
+    )
+    oldest(l) = maximum(ages[n] for n in members[l])
+    for (row, l) in enumerate(sort!(collect(keys(members)); by=oldest, rev=true))
+        ns = sort(members[l]; by=n -> ages[n], rev=true)
+        a = [ages[n] for n in ns]
+        y = row .+ _age_jitter(a, tol)
+        for (n, an, yn) in zip(ns, a, y)
+            push!(rows, (row, l, n, an, values[n], to_color(colors[l]), yn))
+        end
+    end
+    return rows
+end
+
+"""
+    cluster_age_figure(rows; title="", xlabel="node age", markersize=12, figure=(;))
+
+The nodes of the SOS clusters of `rows` (from [`cluster_age_rows`](@ref)) by their age: one
+line per cluster, numbered from the top, the oldest nodes on the left, each node in the
+colour of its cluster. Hover a node for its name, age and value.
+"""
+function cluster_age_figure(rows; title="", xlabel="node age", markersize=12, figure=(;))
+    nrows = isempty(rows) ? 0 : maximum(rows.row)
+    fig = Figure(; size=(900, max(400, 22 * nrows + 150)), figure...)
+    ax = Axis(
+        fig[1, 1];
+        title,
+        xlabel,
+        ylabel="SOS cluster",
+        xreversed=true,
+        yreversed=true,
+        yticks=1:nrows,
+        ygridvisible=false,
+    )
+    isempty(rows) && return fig
+    ylims!(ax, nrows + 0.7, 0.3)
+    # A faint line along each cluster, from its oldest to its youngest node
+    for g in groupby(rows, :row)
+        lines!(
+            ax, [extrema(g.age)...], fill(first(g.row), 2); color=:gray80, inspectable=false
+        )
+    end
+    function label(i)
+        age = round(rows.age[i]; digits=1)
+        return string(rows.node[i], "\nage $age\nvalue ", round(rows.value[i]; digits=2))
+    end
+    scatter!(
+        ax,
+        rows.age,
+        rows.y;
+        color=rows.color,
+        markersize,
+        strokewidth=0.5,
+        strokecolor=:gray30,
+        inspector_label=(_, i, _) -> label(i),
+    )
+    return fig
+end
+
+"""
     color_by_clusters!(explorer, clusters; unclustered=:gray70)
 
 Colour the points of the ordination of `explorer` (from `node_explorer`) by their cluster

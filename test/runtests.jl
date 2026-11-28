@@ -145,6 +145,34 @@ end
         @test size(Makie.colorbuffer(fig)) != (0, 0)
     end
 
+    @testset "cluster ages" begin
+        # Measured from the highest tips (Bb and Cc, 2.5 above the root)
+        ages = node_ages(tree, internal)
+        @test ages == Dict("root" => 2.5, "n1" => 1.5, "n2" => 1.5, "n3" => 1.0)
+        # Ages within tol of each other are spread symmetrically, the others left alone
+        @test _age_jitter([1.0, 2.0, 3.0], 0.1) == zeros(3)
+        @test _age_jitter([1.5, 1.0, 1.5], 0.1) == [-0.15, 0.0, 0.15]
+        # Two clusters: root with n3, and n1 with n2
+        values = Dict("root" => 1.6, "n1" => 2.5, "n2" => 3.0, "n3" => 1.7)
+        D = [0 1 1 0.1; 1 0 0.1 1; 1 0.1 0 1; 0.1 1 1 0]
+        clusters = sos_clusters(D, ["root", "n1", "n2", "n3"]; simcut=0.5)
+        rows = cluster_age_rows(tree, clusters, values)
+        @test rows.row == [1, 1, 2, 2]
+        @test rows.node[1:2] == ["root", "n3"]  # The cluster with the oldest node first
+        @test rows.age[1:2] == [2.5, 1.0]
+        @test rows.value[1:2] == [1.6, 1.7]
+        @test rows.y[1:2] == [1.0, 1.0]
+        @test Set(rows.node[3:4]) == Set(["n1", "n2"])
+        @test sort(rows.y[3:4]) == [1.85, 2.15]  # Same age, so spread around the row
+        colors = cluster_colors(length(clusters.labels))
+        for r in eachrow(rows)
+            @test r.color == to_color(colors[r.cluster])
+        end
+        @test rows.color[1] != rows.color[3]
+        fig = cluster_age_figure(rows; title="clusters")
+        @test size(Makie.colorbuffer(fig)) != (0, 0)
+    end
+
     @testset "explorer_tree! hover labels" begin
         # the tree of an explorer with other panels, as in trait_explorer
         fig = Figure()
