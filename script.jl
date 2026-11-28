@@ -23,6 +23,7 @@ GLMakie.activate!()
 
 include("functions.jl")
 include("regions.jl")  # EXPLORATORY regionalisation, see the section below
+include("border_lines.jl")  # EXPLORATORY border lines of the splits, see below
 
 set_theme!(; colormap=Reverse(:Spectral))
 
@@ -497,6 +498,69 @@ climatesplits = let ce = regions_e[1].cons1, ncol = 4
 end
 climatesplits
 save("figures/Env SOS consensus splits on the map.png", climatesplits)
+
+### ---- Border lines between the sides of the consensus splits ---- ###
+# EXPLORATORY (border_lines.jl; needs the sos-consensus branch of Nodiv). An alternative to
+# classifying cells: the border between side A and side B of each geographic split, as a
+# smooth line over the map. It is the zero contour of the distance to the nearest A cell
+# minus the distance to the nearest B cell, measured on the sphere, so it runs through the
+# middle of a band of unresolved cells, and through the middle of the sea between sides on
+# different continents (also across the date line). It is drawn only where it lies between
+# the two sides (BORDER_MAXDETOUR) and does not reach across land the split doesn't cover
+# (BORDER_MAXLAND km); water is crossed whatever its width. The splits are the strict ones
+# of the regionalisation above. See "Border lines between the sides of a split" in
+# docs/sos_pattern_grouping_design.md.
+const BORDER_SMOOTH = 2        # Gaussian smoothing of the distance field, grid cells
+const BORDER_MINPIECE = 10     # smaller pieces of a side are specks, left out
+const BORDER_MAXDETOUR = 1.15  # ~120 degrees between the directions to A and B
+const BORDER_MAXLAND = 2000    # km of land the split doesn't cover a gap may cross
+border_options = (;
+    smooth=BORDER_SMOOTH,
+    minpiece=BORDER_MINPIECE,
+    maxdetour=BORDER_MAXDETOUR,
+    maxland=BORDER_MAXLAND,
+)
+borders2_g = border_lines(regions_g.cons1, birds_g; border_options...)
+borders15_g = border_lines(regions_g.cons2, birds_g; border_options...)
+
+# One map per split, with its border
+bordersheet2_g = border_sheet(
+    regions_g.cons1,
+    borders2_g,
+    birds_g,
+    "Geographic: borders of the consensus splits, clusters at rms > 2";
+    ncol=2,
+    panel=(800, 420),
+)
+bordersheet2_g
+save("figures/Geo SOS border lines rms 2.png", bordersheet2_g)
+bordersheet15_g = border_sheet(
+    regions_g.cons2,
+    borders15_g,
+    birds_g,
+    "Geographic: borders of the consensus splits, clusters at rms > 1.5";
+    ncol=3,
+    panel=(700, 380),
+)
+bordersheet15_g
+save("figures/Geo SOS border lines rms 1.5.png", bordersheet15_g)
+
+# All borders on one map: thick for the clusters at rms > 2, thin for those at rms > 1.5
+# that do not repeat one of them (at least 75% of the line within 300 km of it)
+new15_g, _ = new_splits(borders15_g, borders2_g)
+bordermap_g = border_overlay(
+    [
+        (; name="2", cons=regions_g.cons1, lines=borders2_g, keep=nothing, linewidth=3.5),
+        (;
+            name="1.5", cons=regions_g.cons2, lines=borders15_g, keep=new15_g, linewidth=1.5
+        ),
+    ],
+    birds_g;
+    title="Geographic: borders of the consensus SOS splits (labels: rms cutoff·cluster)",
+)
+bordermap_g
+save("figures/Geo SOS border lines.png", bordermap_g)
+
 ### ---- The node explorers ---- ###
 
 # The interactive entry point: the fan tree with the divergent nodes marked, next to the

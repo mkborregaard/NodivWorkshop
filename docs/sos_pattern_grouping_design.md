@@ -147,3 +147,36 @@ Each geographic cell can take its climate bin's region (`climate_bins`, via `ID_
 **Open:**
 - **Palearctic bands.** The latitudinal bands of subregions in the Palearctic come from three north–south splits at RMS > 1.5 (clusters 3, 6 and 9 at that cutoff). Each has a wide unresolved belt between its sides, at different latitudes. Closing the belts, by giving each split's unresolved cells to the nearer side where both sides are in reach, would give crisp borders. That was deferred.
 - **Parameters.** `radius`, `minpiece`, `minsize` and the tolerances are choices, not estimates.
+
+## Border lines between the sides of a split (exploratory, 2026-11-28)
+
+*An alternative to classifying cells: the border between side A and side B of each split, drawn as a smooth line over the map. The code is in `border_lines.jl` and the section "Border lines between the sides of the consensus splits" of `script.jl`. Geographic splits only, with the same strict consensus (`minsos = 1`, `minagreement = 0.75`, `minmembers = 2`) as the regionalisation.*
+
+**The line.** It is the zero contour of a signed distance field: the distance to the nearest A cell minus the distance to the nearest B cell. That contour lies midway between the two sides:
+- where A and B touch, it follows their boundary;
+- where they are separated by unresolved cells, it runs along the middle of that band;
+- where they lie on different continents, it runs through the middle of the sea between them.
+
+Distances are great-circle distances, from each cell's longitude and latitude, so the line continues across the date line, and Beringia is one gap. The Behrmann grid stretches east–west distances by up to 2.5 times at high latitudes, so distances on it would shift the Palearctic lines. The field is evaluated on a raster at twice the grid's resolution that covers the oceans too. Before contouring:
+- pieces of a side smaller than 10 connected cells are left out, so specks don't draw small loops;
+- the field is smoothed (Gaussian, σ = 2 cells).
+
+The contour is then smoothed by Chaikin corner cutting. Disjunct pieces of a side keep their own borders, so Madagascar, on the Asian side of cluster 7, gets a line through the Mozambique Channel.
+
+**Where a line is drawn.** On the sphere the zero contour is a closed curve, so it also runs where the split has nothing to say. A point of the contour is kept only if both of these hold:
+- **Between the sides:** going from the nearest A cell to the nearest B cell through the point is at most 1.15 times the shortest way (`maxdetour`), plus `smooth + 1` cells of slack for where A and B touch. This drops the tails where the contour leaves a gap, and the lines on the far side of the globe, where the two sides "meet" again the long way round.
+- **Not across land the split doesn't cover:** the great circles from the point to those two cells cross at most 2000 km of land where fewer than `minmembers` members have an SOS (`maxland`). Water is free, as are unresolved cells covered by enough members. So Africa vs tropical Asia (cluster 4) gets its line through the Arabian Sea, but no line west of the Americas, which the split doesn't cover. Asia vs the Americas (cluster 32 at rms > 1.5) gets none across the Pacific, as the shortest way between them is through Beringia and uncovered Siberia and Alaska.
+
+There is no limit on how wide a sea gap may be (`maxgap = Inf`). This was a choice, so lines run across the Pacific between Australia and South America (rms > 2 clusters 2, 3, 5 and 7) and in the southern oceans. A finite `maxgap` (km) would trim them.
+
+**Splits without a border.** A split with fewer than 10 cells on one side after removing specks has no line: 1 of 10 at rms > 2 and 9 of 39 at rms > 1.5. These are the clusters that only one side survives the strict consensus for.
+
+**Overlay.** All borders on one map:
+- thick lines for the clusters at rms > 2;
+- thin lines for those at rms > 1.5 that don't repeat one. A repeat is a split with at least 75% of its line length within 300 km of the line of one rms > 2 split (`new_splits`).
+
+Repeats are judged on the lines, not the cells. The rms > 1.5 clusters often contain an rms > 2 cluster and resolve more of the map. They agree perfectly with it wherever both are resolved (|r| = 1 over the shared cells), yet place borders elsewhere too. Only 3 rms > 1.5 splits are dropped as repeats, all of cluster 4 (Africa vs Asia).
+
+**Open:**
+- The parameters (`smooth`, `minpiece`, `maxdetour`, `maxland`, `maxgap`) are choices, not estimates.
+- The very wide sea gaps carry little information. Capping them is the obvious next choice.
