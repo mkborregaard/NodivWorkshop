@@ -180,3 +180,47 @@ Repeats are judged on the lines, not the cells. The rms > 1.5 clusters often con
 **Open:**
 - The parameters (`smooth`, `minpiece`, `maxdetour`, `maxland`, `maxgap`) are choices, not estimates.
 - The very wide sea gaps carry little information. Capping them is the obvious next choice.
+
+## Consensus border lines found jointly (exploratory, 2026-11-28)
+
+*The border lines above are drawn one split at a time, so where several splits put a border in the same place the overlay shows a bundle of near-parallel lines. Here the borders of all the splits in the overlay are placed together, so that lines close to each other become one line. The code is in `joint_borders.jl` and at the end of the border-lines section of `script.jl`.*
+
+**The energy.** Each split gives every node of the raster (twice the grid's resolution, oceans included) a side, A or B. The labels of all splits minimise:
+- **Side costs.** A node on the wrong side of the split's own midline costs its area × |d_A − d_B|, the smoothed distance field of `border_lines`. Moving a stretch of border a distance x off the midline therefore costs about x² per km of border.
+- **Length.** λ × the length of the union of all drawn borders. A stretch where several splits have their border is paid once. Where a split's line is not drawn (the rules of `border_lines`), its border costs its own length, with no sharing, so lines don't bend into those zones to save length.
+
+With these costs, two parallel lines a distance δ apart merge when δ < sqrt(2λ). So λ is set from a merge distance: `JOINT_MERGE_LAND` = 250 km. Nodes in resolved cells keep their side, unless they are within 1.5 cells of the other side, and only nodes with |d_A − d_B| ≤ 1500 km may change side. With no merging the borders are exactly those of `border_lines`.
+
+**Water.** A sea gap says little about where in it a border lies, so over open water the side costs are weighted down, by (250 / `JOINT_MERGE_WATER`)² with `JOINT_MERGE_WATER` = 2000 km. Lines up to 2000 km apart at sea can therefore merge. The weight eases from 1 on land to that value at sea over about 150 km (the land mask blurred by 1.5 cells), and islands of a few cells count as sea. Two earlier versions behaved worse:
+- Charging border length more over water pushed the lines onto land and along coasts.
+- A weight that stepped at the coastline made merged lines settle on the coast, where the side cost jumps (e.g. along northern Australia), and bend around small islands.
+
+**Solving.** For one split, with all the other splits held fixed, the best labels are an exact binary min-cut, found with a Dinic max-flow. Edge weights follow Cauchy–Crofton, in true km on the equal-area grid, so a cut's cost is its length. The splits are solved in turn until no node changes side (block coordinate descent: a local optimum, not a global one). In the first four sweeps, a stretch near another split's border is already partly cheaper, with the pull falling 0.8, 0.6, 0.4, 0.2 and reaching to half the merge distance. Two lines then move towards each other step by step and meet halfway; with exact sweeps alone, one line has to jump all the way onto the other, and the merged line sits wherever the first split happened to be.
+
+**Drawing.** Each split's line is the zero contour of its ±1 labels, blurred by 2 raster steps near land and 4 in open water, where its place is least certain. It is then trimmed by the `keep` rules of `border_lines`, bridged and smoothed as there. On the map each stretch is drawn once. Its width is the number of splits with their own line within 40 km of it (1, 2, 3, 4 or more).
+
+**Results** for the 36 splits of the overlay (9 at rms > 2, 27 new at rms > 1.5):
+
+| Merge distance (land / sea) | Shared with another split | Length, shared stretches counted once |
+|---|---|---|
+| 0 / 0 km (the lines of `border_lines`) | 30% | 452k km |
+| 250 / 250 km | 54% | 371k km |
+| 250 / 2000 km, eased at coasts | 67% | 323k km |
+
+At 250 / 2000 km:
+- The Atlantic is one line.
+- Africa vs Asia is one line through the Indian Ocean.
+- The bundle in the Pacific is down to three or four lines. They stay apart with a merge distance of 3000 or 4000 km at sea, and with a band of 4000 km at sea (`bandwater`), so neither limit keeps them apart. They straddle the island groups of the southwest Pacific; whether those islands are resolved to different sides by the splits involved has not been checked.
+- Wallacea and the Philippine Sea lines are mostly shared.
+
+**Relation to the regions.** The region edges of `classify_cells` and these lines describe the same splits but place a border differently inside a band of unresolved cells:
+- A line takes the middle of its own split's band.
+- In the regions, an unresolved cell never disagrees with a region, so other splits decide where in that band the edge falls. On land, the region edge lies inside the split's own band for 72% of the line length where the edge is away from the line (95% at subregion level), on average 730 km from the line.
+- The regions almost never put the two sides of a split in one region (≤ 1% of line length), so the two views are consistent.
+
+Stacking the joint labels instead of the raw +1/−1/0 splits would give regions whose borders are these lines.
+
+**Open:**
+- Where two lines cross at a shallow angle they share a short stretch and part again, which leaves S-bends (e.g. off Ecuador and near Cape York).
+- The merge distances, the coast easing, the band and the pull schedule are choices, not estimates.
+- The solve is a local optimum and takes a few minutes.

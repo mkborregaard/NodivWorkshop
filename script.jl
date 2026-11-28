@@ -24,6 +24,7 @@ GLMakie.activate!()
 include("functions.jl")
 include("regions.jl")  # EXPLORATORY regionalisation, see the section below
 include("border_lines.jl")  # EXPLORATORY border lines of the splits, see below
+include("joint_borders.jl")  # EXPLORATORY consensus border lines, see below
 
 set_theme!(; colormap=Reverse(:Spectral))
 
@@ -560,6 +561,40 @@ bordermap_g = border_overlay(
 )
 bordermap_g
 save("figures/Geo SOS border lines.png", bordermap_g)
+
+# EXPLORATORY (joint_borders.jl): consensus border lines. The borders of all the splits of
+# the overlay, placed jointly so that lines closer than a merge distance become one line:
+# each split's border is free to move off its own midline, at a cost that grows with the
+# area put on the wrong side, and a stretch shared by several splits is paid for once.
+# Lines merge more readily over open water, where a sea gap says little about where a
+# border lies. The width of a line is the number of splits with their border there. See
+# "Consensus border lines found jointly" in docs/sos_pattern_grouping_design.md. The
+# solve takes a few minutes.
+const JOINT_MERGE_LAND = 250    # km: lines closer than this on land merge
+const JOINT_MERGE_WATER = 2000  # km: the same over open water
+joint_splits_g = [
+    [
+        (; cons=regions_g.cons1, k, name="2·$k") for
+        k in eachindex(borders2_g) if !isnothing(borders2_g[k]) && !isempty(borders2_g[k])
+    ]
+    [
+        (; cons=regions_g.cons2, k, name="1.5·$k") for
+        k in eachindex(borders15_g) if new15_g[k]
+    ]
+]
+joint_g = joint_border_problem(joint_splits_g, birds_g; border_options...)
+joint_labels_g = joint_border_labels(
+    joint_g; merge_land=JOINT_MERGE_LAND, merge_water=JOINT_MERGE_WATER
+)
+joint_lines_g = joint_border_lines(joint_g, joint_labels_g)
+jointmap_g, = joint_border_map(
+    joint_g,
+    joint_lines_g,
+    birds_g;
+    title="Geographic: consensus borders of the SOS splits (lines closer than $(JOINT_MERGE_LAND) km on land, $(JOINT_MERGE_WATER) km at sea merged)",
+)
+jointmap_g
+save("figures/Geo SOS consensus border lines.png", jointmap_g)
 
 ### ---- The node explorers ---- ###
 
