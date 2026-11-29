@@ -231,6 +231,23 @@ Stacking the joint labels instead of the raw +1/−1/0 splits would give regions
 
 Lines merge much more in the Sahara–Arabia belt, the Indian Ocean and Southeast Asia, while the two main Pacific lines stay apart. The member weighting barely matters (clusters have 2–9 members, and h varies far more). Where h is very large, moving a line costs almost nothing and the cut takes the shortest way within the band, so straight lines appear (northern North America, Siberia, the Bay of Bengal, the South Atlantic). Their exact course carries no information. Not yet used in `script.jl`.
 
+**Capping the sea a line may cross (option `maxwater`, 2026-11-29).** For terrestrial organisms a border can lie anywhere in a sea gap, so a line through open ocean says only that the two sides differ, and most of the merging work above was spent on such lines. With `maxwater` (km), a line is drawn only where the great circles from the point to the nearest A and nearest B cell cross at most that much sea (no grid cell). Wide unresolved bands on land are unaffected, unlike with `maxgap`. Per-split lines (no merging): 563k km drawn without a cap, 325k at 4000 km, 286k at 3000 km and 240k at 2000 km.
+- **All caps:** all Pacific lines and the South Atlantic go. The Mozambique Channel, Wallacea, the Tasman Sea and the Caribbean stay.
+- **4000 and 3000 km:** a stretch of the equatorial Atlantic (gap about 2800 km) and the Arabian Sea stay.
+- **2000 km:** both go.
+- **Split set:** three rms > 1.5 splits whose only line crossed the Pacific (1.5·1, 1.5·17, 1.5·32) lose it. Two or three rms > 1.5 splits that repeated an rms > 2 line mostly at sea now count as new.
+
+| Joint lines | Splits | Shared | Length, shared counted once |
+|---|---|---|---|
+| no cap, 250 / 2000 km (as committed) | 36 | 67% | 323k km |
+| 4000 km, 250 / 2000 km | 35 | 49% | 221k km |
+| 3000 km, unmerged | 36 | 15% | 248k km |
+| 3000 km, 250 / 2000 km | 36 | 44% | 209k km |
+| 3000 km, half-width merge 2 | 36 | 74% | 173k km |
+| 2000 km, 250 / 2000 km | 35 | 36% | 188k km |
+
+The shared share falls with a cap because most of the merging had happened at sea. With the cap, the half-width weights merge the land lines far more than the fixed 250 km, and most of their straight-line artefacts go with the wide sea gaps; those left are in wide land bands (Arctic North America, Siberia).
+
 **Open:**
 - Where two lines cross at a shallow angle they share a short stretch and part again, which leaves S-bends (e.g. off Ecuador and near Cape York).
 - The merge distances, the coast easing, the band and the pull schedule are choices, not estimates.

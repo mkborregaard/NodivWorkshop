@@ -48,7 +48,7 @@ end
 
 """
     joint_border_problem(splits, assemblage; smooth=2, minpiece=10, maxdetour=1.15,
-                         maxland=2000, maxgap=Inf, refine=2, band=1500.0,
+                         maxland=2000, maxgap=Inf, maxwater=Inf, refine=2, band=1500.0,
                          bandwater=band, fixtol=1.5, landsigma=1.5, hmin=0.5)
 
 Sets up the joint problem. `splits` is a vector of `(; cons, k, name)`: split `k` of the
@@ -59,7 +59,8 @@ nodes (the others with |F| ≤ `band` km, easing to `bandwater` km in open water
 nodes where the line would be drawn. A line can move at most about `band` / 2 km off its
 midline. A wider band at sea (4000 km) changed little in the Pacific and took 2-3 times as
 long, so it is off by default.
-`smooth`, `minpiece`, `maxdetour`, `maxland` and `maxgap` are as in `border_lines`.
+`smooth`, `minpiece`, `maxdetour`, `maxland`, `maxgap` and `maxwater` are as in
+`border_lines`.
 
 The side costs are weighted down over open water (see `joint_border_labels`). The weight
 eases from land out to sea: it follows the land mask blurred by `landsigma` cells, so a
@@ -78,6 +79,7 @@ function joint_border_problem(
     maxdetour=1.15,
     maxland=2000,
     maxgap=Inf,
+    maxwater=Inf,
     refine=2,
     band=1500.0,
     bandwater=band,
@@ -129,18 +131,19 @@ function joint_border_problem(
             c in sA && dB[I] > fixtol * dx && (fixed[I] = 1)
             c in sB && dA[I] > fixtol * dx && (fixed[I] = -1)
         end
-        # km of land the split doesn't cover on the great circle from p to q
-        function uncovered_land(p, q)
+        # km of land the split doesn't cover, and km of sea, on the great circle from p to q
+        function path_km(p, q)
             θ = acos(clamp(p' * q, -1, 1))
-            θ < 1e-9 && return 0.0
+            θ < 1e-9 && return 0.0, 0.0
             n = max(1, ceil(Int, θ * EARTH_RADIUS_KM / step))
-            c = 0
+            c, w = 0, 0
             for t in ((1:n) .- 0.5) ./ n
                 v = (sin((1 - t) * θ) .* p .+ sin(t * θ) .* q) ./ sin(θ)
                 i = cell_at(_project(proj, v)...)
+                i == 0 && (w += 1)
                 i > 0 && cons.coverage[i, k] < cons.minmembers && (c += 1)
             end
-            return c * θ * EARTH_RADIUS_KM / n
+            return (c, w) .* (θ * EARTH_RADIUS_KM / n)
         end
         # the rules of `border_lines` for where a line is drawn
         function keep(pt)
@@ -151,7 +154,9 @@ function joint_border_problem(
             da, db = acos(clamp(a' * p, -1, 1)), acos(clamp(b' * p, -1, 1))
             (da + db) * EARTH_RADIUS_KM <= maxgap || return false
             between = da + db <= maxdetour * acos(clamp(a' * b, -1, 1)) + slack
-            return between && uncovered_land(p, a) + uncovered_land(p, b) <= maxland
+            between || return false
+            (la, wa), (lb, wb) = path_km(p, a), path_km(p, b)
+            return la + lb <= maxland && wa + wb <= maxwater
         end
         inband = abs.(F) .<= nodeband
         mask = falses(size(F))

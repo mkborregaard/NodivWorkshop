@@ -173,7 +173,7 @@ _line_length(pts) = sum(k -> norm(pts[k] - pts[k - 1]), 2:length(pts); init=0.0)
 
 """
     border_lines(cons, assemblage; smooth=2, minpiece=10, maxdetour=1.15, minlength=5,
-                 maxland=2000, maxgap=Inf, refine=2, passes=3) -> Vector
+                 maxland=2000, maxgap=Inf, maxwater=Inf, refine=2, passes=3) -> Vector
 
 The border between side A and side B of every split of `cons` (an `SOSConsensus` over
 the cells of the geographic grid `assemblage`), as smooth lines in the map's projected
@@ -202,7 +202,10 @@ for:
   and so are unresolved cells where enough members have an SOS. This keeps the line out of
   land the split does not cover, and off the far side of the globe, behind a continent.
 - optionally, the gap is at most `maxgap` km wide (the way from the nearest A cell to the
-  nearest B cell through the point); by default any width.
+  nearest B cell through the point); by default any width;
+- optionally, those two great circles cross at most `maxwater` km of sea (no grid cell).
+  For terrestrial organisms a border may lie anywhere in a sea gap, so a line across a
+  wide sea says only that the two sides differ; by default any width.
 
 Gaps in a line shorter than `minlength` grid cells are bridged, and lines shorter than
 that are dropped. Each line is smoothed by `passes`
@@ -217,6 +220,7 @@ function border_lines(
     minlength=5,
     maxland=2000,
     maxgap=Inf,
+    maxwater=Inf,
     refine=2,
     passes=3,
 )
@@ -263,19 +267,20 @@ function border_lines(
         F = _gauss_blur(F, smooth * refine)
         Fpad = F[wrapcols, :]
 
-        # km of land the consensus does not speak for (fewer than `minmembers` members)
-        # on the great circle from unit vector p to unit vector q; water is free
-        function uncovered_land(p, q)
+        # km of land the consensus does not speak for (fewer than `minmembers` members) and
+        # km of sea on the great circle from unit vector p to unit vector q
+        function path_km(p, q)
             θ = acos(clamp(p' * q, -1, 1))
-            θ < 1e-9 && return 0.0
+            θ < 1e-9 && return 0.0, 0.0
             n = max(1, ceil(Int, θ * EARTH_RADIUS_KM / step))
-            s = 0.0
+            c, w = 0, 0
             for t in ((1:n) .- 0.5) ./ n
                 v = (sin((1 - t) * θ) .* p .+ sin(t * θ) .* q) ./ sin(θ)
                 i = cell_at(_project(proj, v)...)
-                i > 0 && cons.coverage[i, k] < cons.minmembers && (s += 1)
+                i == 0 && (w += 1)
+                i > 0 && cons.coverage[i, k] < cons.minmembers && (c += 1)
             end
-            return s * θ * EARTH_RADIUS_KM / n
+            return (c, w) .* (θ * EARTH_RADIUS_KM / n)
         end
         function keep(pt)
             p = _unitvec(proj, pt[1], pt[2])
@@ -287,7 +292,9 @@ function border_lines(
             da, db = acos(clamp(a' * p, -1, 1)), acos(clamp(b' * p, -1, 1))
             (da + db) * EARTH_RADIUS_KM <= maxgap || return false
             between = da + db <= maxdetour * acos(clamp(a' * b, -1, 1)) + slack
-            return between && uncovered_land(p, a) + uncovered_land(p, b) <= maxland
+            between || return false
+            (la, wa), (lb, wb) = path_km(p, a), path_km(p, b)
+            return la + lb <= maxland && wa + wb <= maxwater
         end
 
         lines = Vector{Point2f}[]
