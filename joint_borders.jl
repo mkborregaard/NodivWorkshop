@@ -49,7 +49,7 @@ end
 """
     joint_border_problem(splits, assemblage; smooth=2, minpiece=10, maxdetour=1.15,
                          maxland=2000, maxgap=Inf, refine=2, band=1500.0,
-                         bandwater=band, fixtol=1.5, landsigma=1.5)
+                         bandwater=band, fixtol=1.5, landsigma=1.5, hmin=0.5)
 
 Sets up the joint problem. `splits` is a vector of `(; cons, k, name)`: split `k` of the
 consensus `cons` (from `sos_consensus`), with a label. The raster has `refine` nodes per
@@ -64,6 +64,11 @@ long, so it is off by default.
 The side costs are weighted down over open water (see `joint_border_labels`). The weight
 eases from land out to sea: it follows the land mask blurred by `landsigma` cells, so a
 coast is no step in the cost, and an island of a few cells counts as sea.
+
+Per split it also holds h, the half-width of the band between the two sides at each node:
+(d_A + d_B) / 2, smoothed as F, and at least `hmin` cells (the grid's own resolution).
+This is the scale on which the split leaves the place of its border open, used by
+`joint_border_labels` with `merge`.
 """
 function joint_border_problem(
     splits,
@@ -78,6 +83,7 @@ function joint_border_problem(
     bandwater=band,
     fixtol=1.5,
     landsigma=1.5,
+    hmin=0.5,
 )
     coords = coordinates(assemblage)
     ix, iy, dx, dy = grid_index(coords)
@@ -113,6 +119,9 @@ function joint_border_problem(
         dA = map(p -> _arc_km(nn(treeA, p)[2]), nodes)
         dB = map(p -> _arc_km(nn(treeB, p)[2]), nodes)
         F = _gauss_blur(dA .- dB, smooth * refine)
+        # half-width of the unresolved band (or sea gap) between the sides: between two
+        # sides a strip of width 2h apart, d_A + d_B = 2h
+        h = Float32.(max.(_gauss_blur((dA .+ dB) ./ 2, smooth * refine), hmin * dx))
         sA, sB = Set(A), Set(B)
         fixed = zeros(Int8, size(F))
         for I in eachindex(F)
@@ -150,7 +159,9 @@ function joint_border_problem(
             mask[I] = keep((xs[I[1]], ys[I[2]]))
         end
         free = inband .& (fixed .== 0)
-        return (; name=s.name, F, fixed, free, mask, keep)
+        return (;
+            name=s.name, F, h, nmembers=length(cons.members[k]), fixed, free, mask, keep
+        )
     end
     NU = reduce(hcat, vec(nodes))
     return (; xs, ys, xlo, xhi, dx, hx, hy, W, area, probs, proj, refine, land, NU)
@@ -289,14 +300,26 @@ end
 # Weight of the side costs at node I: 1 on and near land, `uwater` in open water
 _side_weight(J, I, uwater) = uwater + (1 - uwater) * clamp(2 * J.land[I], 0, 1)
 
+# The weight of the side costs of split p at node I, w(p, I)
+function _weight_function(J, merge, merge_land, merge_water, members)
+    if merge === nothing
+        uwater = (merge_land / merge_water)^2
+        return merge_land^2 / 2, (p, I) -> _side_weight(J, I, uwater)
+    end
+    nbar = members ? sum(p -> p.nmembers, J.probs) / length(J.probs) : 1.0
+    return merge^2 / 2, (p, I) -> (members ? p.nmembers / nbar : 1.0) / Float64(p.h[I])^2
+end
+
 """
-    joint_border_energy(J, labs, cnt, λ, uwater) -> (energy, side costs)
+    joint_border_energy(J, labs, cnt, λ, weight) -> (energy, side costs)
+
+`weight(p, I)` is the weight of the side cost of split `p` at node `I`.
 """
-function joint_border_energy(J, labs, cnt, λ, uwater)
+function joint_border_energy(J, labs, cnt, λ, weight)
     E = 0.0
     for (p, lab) in zip(J.probs, labs), I in eachindex(lab)
         wrong = lab[I] ? max(0.0, p.F[I]) : max(0.0, -p.F[I])
-        E += wrong * J.area * _side_weight(J, I, uwater)
+        E += wrong * J.area * weight(p, I)
     end
     side = E
     nxr, nyr = size(cnt[1])
@@ -313,13 +336,21 @@ function joint_border_energy(J, labs, cnt, λ, uwater)
 end
 
 """
-    joint_border_labels(J; merge_land=250, merge_water=2000,
+    joint_border_labels(J; merge_land=250, merge_water=2000, merge=nothing, members=false,
                         pull=(0.8, 0.6, 0.4, 0.2), maxsweeps=15, verbose=false)
 
 The side (true = A) of every raster node for every split of the problem `J`, minimising
 the joint energy. Two lines merge when they are closer than `merge_land` km on land, and
 `merge_water` km in open water: λ = merge_land² / 2, and the side costs over open water
 are weighted by (merge_land / merge_water)².
+
+With `merge` (unitless) the merge distance is set by the data instead: the side costs of a
+split are weighted by 1 / h², h the half-width of its unresolved band there (see
+`joint_border_problem`), and λ = merge² / 2. A line then moves off its midline in units of
+its own uncertainty, and two lines merge when they are within about `merge` half-widths of
+each other, on land and at sea alike. With `members`, the weight is also multiplied by the
+number of members of the split's cluster over the mean number: the consensus of n nodes
+places a border to about h / √n, though nested nodes are not independent.
 
 Starts from the unmerged borders and moves one split at a time by an exact min-cut, with
 the others held fixed. In the first sweeps, one per value of `pull`, a stretch of border
@@ -332,12 +363,13 @@ function joint_border_labels(
     J;
     merge_land=250,
     merge_water=2000,
+    merge=nothing,
+    members=false,
     pull=(0.8, 0.6, 0.4, 0.2),
     maxsweeps=15,
     verbose=false,
 )
-    λ = merge_land^2 / 2
-    uwater = (merge_land / merge_water)^2
+    λ, weight = _weight_function(J, merge, merge_land, merge_water, members)
     nxr, nyr = size(J.probs[1].F)
     labs = [(p.fixed .== 1) .| ((p.fixed .== 0) .& (p.F .< 0)) for p in J.probs]
     cnt = [zeros(Int, nxr, nyr) for _ in 1:4]
@@ -365,7 +397,7 @@ function joint_border_labels(
             end
             s, t_ = n + 1, n + 2
             g = FlowGraph(n + 2)
-            w = [_side_weight(J, I, uwater) * J.area for I in freelist]
+            w = [weight(p, I) * J.area for I in freelist]
             uA = [max(0.0, p.F[I]) for I in freelist] .* w
             uB = [max(0.0, -p.F[I]) for I in freelist] .* w
             for t in 1:4, j in 1:nyr, i in 1:nxr
@@ -378,7 +410,7 @@ function joint_border_labels(
                 drawn && cnt[t][i, j] > 0 && continue  # another split pays for this stretch
                 c = λ * J.W[j, t]
                 if drawn && tree !== nothing
-                    r = sqrt(2λ / _side_weight(J, LI[i, j], uwater)) / 2
+                    r = sqrt(2λ / weight(p, LI[i, j])) / 2
                     d = _arc_km(nn(tree, view(J.NU, :, LI[i, j]))[2])
                     c *= 1 - ρ * exp(-d^2 / (2r^2))
                 end
@@ -403,7 +435,7 @@ function joint_border_labels(
             _add_counts!(cnt, p, lab, 1)
         end
         if verbose
-            E, Es = joint_border_energy(J, labs, cnt, λ, uwater)
+            E, Es = joint_border_energy(J, labs, cnt, λ, weight)
             @printf(
                 "sweep %d (pull %.2f): %d nodes changed, E = %.4g (sides %.4g)\n",
                 sweep,

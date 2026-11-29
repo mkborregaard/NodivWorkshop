@@ -220,6 +220,17 @@ At 250 / 2000 km:
 
 Stacking the joint labels instead of the raw +1/−1/0 splits would give regions whose borders are these lines.
 
+**Merge distance from the band half-width (option, 2026-11-29).** Instead of hand-set merge distances, `joint_border_labels(J; merge)` weights each split's side costs by 1/h², h the half-width of that split's band at the node: (d_A + d_B) / 2, smoothed as the field and at least half a cell. Across a band of width 2h, d_A + d_B is exactly 2h. A line then moves off its midline in units of its own uncertainty, and two lines merge when they are within about `merge` half-widths of each other, on land and at sea alike, with no land/water rule. The half-widths are large: along the unmerged lines, the median is 744 km on land (10–90%: 181–1705 km) and 2885 km at sea. `members = true` also weights a split by its cluster's member count over the mean, since the consensus of n nodes places a border to about h/√n, though nested nodes are not independent.
+
+| Half-width weights | Shared | Length, shared counted once |
+|---|---|---|
+| merge 1 | 78% | 286k km |
+| merge 2 | 83% | 277k km |
+| merge 3 | 85% | 278k km |
+| merge 2, by member count | 83% | 277k km |
+
+Lines merge much more in the Sahara–Arabia belt, the Indian Ocean and Southeast Asia, while the two main Pacific lines stay apart. The member weighting barely matters (clusters have 2–9 members, and h varies far more). Where h is very large, moving a line costs almost nothing and the cut takes the shortest way within the band, so straight lines appear (northern North America, Siberia, the Bay of Bengal, the South Atlantic). Their exact course carries no information. Not yet used in `script.jl`.
+
 **Open:**
 - Where two lines cross at a shallow angle they share a short stretch and part again, which leaves S-bends (e.g. off Ecuador and near Cape York).
 - The merge distances, the coast easing, the band and the pull schedule are choices, not estimates.
