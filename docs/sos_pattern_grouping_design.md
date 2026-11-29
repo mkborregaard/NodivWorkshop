@@ -248,6 +248,13 @@ Lines merge much more in the Sahara–Arabia belt, the Indian Ocean and Southeas
 
 The shared share falls with a cap because most of the merging had happened at sea. With the cap, the half-width weights merge the land lines far more than the fixed 250 km, and most of their straight-line artefacts go with the wide sea gaps; those left are in wide land bands (Arctic North America, Siberia).
 
+**Drawing options (2026-11-29).** `joint_border_map` can also:
+- **Width by rms level** (`levels`): each stretch at the highest level among its splits, e.g. thin for rms > 1.5 and thick for rms > 2.
+- **Colour by cluster** (`colors`, `strength`): a shared stretch takes the colour of its strongest split (highest level, then highest member rms), so a split that shares its whole line with a stronger one (2·6 under 2·2 on Wallace's Line) shows only in its label.
+- **Labels** at an end of each split's longest line.
+- **Dots** (`uncertain`, from `border_uncertain`) where the line lies on land that every split there leaves unresolved, while both sides of each are reached only across at least 100 km of sea. These are borders the splits place on large islands and peninsulas between two sides, e.g. Borneo, the Philippines, Greenland, Arabia and Cuba. The sea is measured on the 1° grid, whose coastal and small-island cells fill much of narrow straits, so in the middle of Borneo the test fails and the line is drawn solid.
+- **Coastline land** (`coast`) from `land_polygons`: Natural Earth 1:50m land, v4.1.0, in `data/naturalearth/` (read with Shapefile.jl).
+
 **Open:**
 - Where two lines cross at a shallow angle they share a short stretch and part again, which leaves S-bends (e.g. off Ecuador and near Cape York).
 - The merge distances, the coast easing, the band and the pull schedule are choices, not estimates.

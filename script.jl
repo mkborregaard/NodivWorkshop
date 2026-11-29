@@ -16,6 +16,7 @@ using LogExpFunctions
 using Nodiv
 using NodivMakie
 using Phylo
+using Shapefile: Shapefile
 using SpatialEcology
 using Statistics
 # Loading a backend activates it, so make sure GLMakie is the one
@@ -587,10 +588,14 @@ joint_labels_g = joint_border_labels(
     joint_g; merge_land=JOINT_MERGE_LAND, merge_water=JOINT_MERGE_WATER
 )
 joint_lines_g = joint_border_lines(joint_g, joint_labels_g)
+# The land drawn with its coastline: Natural Earth 1:50m land (v4.1.0, public domain)
+const LANDFILE = "data/naturalearth/ne_50m_land.shp"
+land_g = land_polygons(LANDFILE, birds_g)
 jointmap_g, = joint_border_map(
     joint_g,
     joint_lines_g,
     birds_g;
+    coast=land_g,
     title="Geographic: consensus borders of the SOS splits (lines closer than $(JOINT_MERGE_LAND) km on land, $(JOINT_MERGE_WATER) km at sea merged)",
 )
 jointmap_g

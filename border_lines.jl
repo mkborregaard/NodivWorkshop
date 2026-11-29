@@ -370,6 +370,42 @@ end
 
 const BORDER_LAND = RGBf(0.86, 0.86, 0.86)
 
+"""
+    land_polygons(file, assemblage) -> Vector{Polygon}
+
+The land polygons of a shapefile in longitude and latitude (e.g. Natural Earth's land), in
+the map coordinates of the geographic grid `assemblage`, to draw the land with its real
+coastline (the `coast` of `joint_border_map`). Holes in the land, such as the Caspian Sea,
+are kept.
+"""
+function land_polygons(file, assemblage)
+    proj = grid_projection(assemblage)
+    tomap(p) = Point2f(proj.a + proj.b * p.x, proj.c + proj.d * sind(clamp(p.y, -90, 90)))
+    polys = Makie.GeometryBasics.Polygon{2,Float32}[]
+    for g in Shapefile.shapes(Shapefile.Table(file))
+        g === nothing && continue
+        bounds = [g.parts .+ 1; length(g.points) + 1]
+        exterior, holes = Point2f[], Vector{Point2f}[]
+        for r in eachindex(g.parts)
+            ring = [tomap(g.points[i]) for i in bounds[r]:(bounds[r + 1] - 1)]
+            # shoelace area: outer rings run clockwise (negative), holes anticlockwise
+            area = sum(
+                ring[i][1] * ring[mod1(i + 1, end)][2] -
+                ring[mod1(i + 1, end)][1] * ring[i][2] for i in eachindex(ring)
+            )
+            if area < 0 || isempty(exterior)
+                isempty(exterior) ||
+                    push!(polys, Makie.GeometryBasics.Polygon(exterior, holes))
+                exterior, holes = ring, Vector{Point2f}[]
+            else
+                push!(holes, ring)
+            end
+        end
+        isempty(exterior) || push!(polys, Makie.GeometryBasics.Polygon(exterior, holes))
+    end
+    return polys
+end
+
 # The axis limits of the map of a geographic grid
 function border_limits!(ax, assemblage)
     coords = coordinates(assemblage)

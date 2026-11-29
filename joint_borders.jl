@@ -629,7 +629,7 @@ of splits with their border within `within` km of it (1, 2, 3, 4 or more).
 - `colors`, a colour per split: a stretch takes the colour of one of its splits, the one
   of the highest level and then the highest `strength` (e.g. the cluster's highest rms),
   so the strongest split is the one shown. With `labels`, each split's name is written at
-  its longest stretch in its own colour.
+  an end of its longest line, in its own colour.
 - `uncertain`, a function `(j, v)` as from `border_uncertain`: a stretch is dotted where
   it is uncertain for every split that has its border there.
 - `coast`, a vector of land polygons in the map's coordinates: the land is drawn from
@@ -714,20 +714,30 @@ function joint_border_map(
         lines!(ax, pc; color=c, linewidth=w, linestyle=dotted ? :dot : :solid)
     end
     if labels && colors !== nothing
+        # each split's name at an end of its longest line, the end with fewer other
+        # lines near it, set off outwards along the line
+        allpts = [(j, q) for j in 1:n for l in lines[j] for q in l]
         for j in 1:n
-            mine = [pc for ((_, _, _, jj), pc) in pieces if jj == j]
-            isempty(mine) && continue
-            pc = mine[argmax(_line_length.(mine))]
+            isempty(lines[j]) && continue
+            l = lines[j][argmax(_line_length.(lines[j]))]
+            length(l) < 4 && continue
+            ends = ((l[end], l[end - 3]), (l[1], l[4]))
+            crowd = map(ends) do (e, _)
+                return count(((jj, q),) -> jj != j && norm(q - e) < 3 * J.dx, allpts)
+            end
+            e, back = ends[argmin(collect(crowd))]
+            d = (e - back) / max(norm(e - back), 1e-9)
+            align = (d[1] >= 0 ? :left : :right, d[2] >= 0 ? :bottom : :top)
             text!(
                 ax,
-                pc[cld(length(pc), 2)];
+                e + 0.4 * J.dx * d;
                 text=J.probs[j].name,
                 color=colors[j],
                 fontsize=13,
                 font=:bold,
                 strokecolor=:white,
                 strokewidth=0.8,
-                align=(:center, :bottom),
+                align,
             )
         end
     end
