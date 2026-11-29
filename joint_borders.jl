@@ -568,18 +568,73 @@ const SUPPORT_COLORS = (
 )
 
 """
+    border_uncertain(splits, assemblage; minsea=100, minpiece=10) -> (j, v) -> Bool
+
+Whether a point (unit vector `v`) of split `j`'s border has an uncertain place: it lies on
+land the split leaves unresolved, and both the nearest A cell and the nearest B cell are
+reached only across at least `minsea` km of sea. The split then says the two sides differ
+but not where on that land the border runs (e.g. Borneo, between mainland Asia and
+Wallacea). `splits` as in `joint_border_problem`.
+"""
+function border_uncertain(splits, assemblage; minsea=100, minpiece=10)
+    coords = coordinates(assemblage)
+    ix, iy, dx, dy = grid_index(coords)
+    nx = maximum(ix)
+    proj = grid_projection(assemblage)
+    xlo, ylo = minimum(coords[:, 1]) - dx / 2, minimum(coords[:, 2]) - dy / 2
+    cellpos = Dict((ix[i], iy[i]) => i for i in axes(coords, 1))
+    function cell_at(x, y)
+        key = (mod1(floor(Int, (x - xlo) / dx) + 1, nx), floor(Int, (y - ylo) / dy) + 1)
+        return get(cellpos, key, 0)
+    end
+    U = reduce(hcat, (_unitvec(proj, coords[i, 1], coords[i, 2]) for i in axes(coords, 1)))
+    function sea_km(p, q)
+        θ = acos(clamp(p' * q, -1, 1))
+        θ < 1e-9 && return 0.0
+        n = max(1, ceil(Int, θ * EARTH_RADIUS_KM / (dx / 4)))
+        w = count(((1:n) .- 0.5) ./ n) do t
+            v = (sin((1 - t) * θ) .* p .+ sin(t * θ) .* q) ./ sin(θ)
+            return cell_at(_project(proj, v)...) == 0
+        end
+        return w * θ * EARTH_RADIUS_KM / n
+    end
+    sides = map(splits) do s
+        A, B = split_sides(view(s.cons.split, :, s.k), ix, iy, nx; minpiece)
+        return (;
+            split=view(s.cons.split, :, s.k), A, B, tA=KDTree(U[:, A]), tB=KDTree(U[:, B])
+        )
+    end
+    return function (j, v)
+        c = cell_at(_project(proj, v)...)
+        (c == 0 || sides[j].split[c] != 0) && return false
+        sd = sides[j]
+        a = U[:, sd.A[nn(sd.tA, v)[1]]]
+        b = U[:, sd.B[nn(sd.tB, v)[1]]]
+        return sea_km(v, a) >= minsea && sea_km(v, b) >= minsea
+    end
+end
+
+"""
     joint_border_map(J, lines, assemblage; within=40, title="",
                      widths=(1.0, 2.5, 4.0, 5.5), levels=nothing,
-                     level_labels=nothing, level_widths=(1.5, 4.0), coast=nothing,
+                     level_labels=nothing, level_widths=(1.5, 4.0), colors=nothing,
+                     strength=nothing, uncertain=nothing, labels=false, coast=nothing,
                      size=(1800, 900))
 
-Every stretch of border drawn once, its width and colour set by the number of splits with
-their border within `within` km of it (1, 2, 3, 4 or more). With `levels`, a level per
-split (1, 2, ...), a stretch is instead drawn at the highest level among those splits,
-with `level_widths` and the legend entries `level_labels` (e.g. the rms cutoffs of the
-clusters). With `coast`, a vector of land polygons in the map's coordinates, the land is
-drawn from those instead of the grid cells. Returns the figure, and the output of
-`border_support`.
+Every stretch of border drawn once. By default its width and colour are set by the number
+of splits with their border within `within` km of it (1, 2, 3, 4 or more).
+- `levels`, a level per split (1, 2, ...): a stretch is drawn at the highest level among
+  those splits, with `level_widths` and the legend entries `level_labels` (e.g. the rms
+  cutoffs of the clusters).
+- `colors`, a colour per split: a stretch takes the colour of one of its splits, the one
+  of the highest level and then the highest `strength` (e.g. the cluster's highest rms),
+  so the strongest split is the one shown. With `labels`, each split's name is written at
+  its longest stretch in its own colour.
+- `uncertain`, a function `(j, v)` as from `border_uncertain`: a stretch is dotted where
+  it is uncertain for every split that has its border there.
+- `coast`, a vector of land polygons in the map's coordinates: the land is drawn from
+  those instead of the grid cells.
+Returns the figure, and the output of `border_support`.
 """
 function joint_border_map(
     J,
@@ -591,6 +646,10 @@ function joint_border_map(
     levels=nothing,
     level_labels=nothing,
     level_widths=(1.5, 4.0),
+    colors=nothing,
+    strength=nothing,
+    uncertain=nothing,
+    labels=false,
     coast=nothing,
     size=(1800, 900),
 )
@@ -603,45 +662,90 @@ function joint_border_map(
     else
         poly!(ax, coast; color=BORDER_LAND, strokecolor=:gray55, strokewidth=0.4)
     end
+    n = length(lines)
+    lev = something(levels, ones(Int, n))
+    str = something(strength, zeros(n))
     if levels === nothing
-        nw, colors, labels = 4,
-        SUPPORT_COLORS,
-        ["1 split", "2 splits", "3 splits", "4 or more"]
-        width_of = sup -> min(length(sup), 4)
+        legcolors, legwidths = SUPPORT_COLORS, widths
+        leglabels = ["1 split", "2 splits", "3 splits", "4 or more"]
     else
-        nw, widths = maximum(levels), level_widths
-        colors = nw == 2 ? SUPPORT_COLORS[[2, 4]] : fill(SUPPORT_COLORS[4], nw)
-        labels = something(level_labels, ["level $l" for l in 1:nw])
-        width_of = sup -> maximum(levels[j] for j in sup)
+        nl = maximum(levels)
+        legwidths = level_widths
+        legcolors = nl == 2 ? SUPPORT_COLORS[[2, 4]] : fill(SUPPORT_COLORS[4], nl)
+        leglabels = something(level_labels, ["level $l" for l in 1:nl])
     end
-    # runs of segments with the same width, from the first split to have them
-    pieces = [Vector{Point2f}[] for _ in 1:nw]
-    for (k, ls) in enumerate(lines)
-        cur, curw, curl = Point2f[], 0, 0
-        for (q, (l, i)) in enumerate(S[k].segs)
-            w = first[k][q] ? width_of(support[k][q]) : 0
-            if w != curw || l != curl
-                curw > 0 && length(cur) > 1 && push!(pieces[curw], cur)
-                cur = w > 0 ? [ls[l][i - 1]] : Point2f[]
-            end
-            w > 0 && push!(cur, ls[l][i])
-            curw, curl = w, l
+    colors === nothing || (legcolors = fill(RGBf(0.3, 0.3, 0.3), length(legwidths)))
+    # the look of a stretch: (width, colour, dotted, split shown)
+    function look(k, q)
+        sup = support[k][q]
+        dotted = uncertain !== nothing && all(j -> uncertain(j, S[k].U[:, q]), sup)
+        if colors !== nothing
+            j = sup[argmax([(lev[j], str[j]) for j in sup])]
+            w = levels === nothing ? widths[1] : level_widths[lev[j]]
+            return (w, colors[j], dotted, j)
+        elseif levels === nothing
+            c = min(length(sup), 4)
+            return (widths[c], SUPPORT_COLORS[c], dotted, 0)
+        else
+            l = maximum(lev[j] for j in sup)
+            return (level_widths[l], legcolors[l], dotted, 0)
         end
-        curw > 0 && length(cur) > 1 && push!(pieces[curw], cur)
     end
-    for w in 1:nw, pc in pieces[w]
-        lines!(ax, pc; color=:white, linewidth=widths[w] + 2)
+    # runs of segments that look the same, from the first split to have them
+    pieces = []
+    for (k, ls) in enumerate(lines)
+        cur, curk, curl = Point2f[], nothing, 0
+        for (q, (l, i)) in enumerate(S[k].segs)
+            key = first[k][q] ? look(k, q) : nothing
+            if key != curk || l != curl
+                curk !== nothing && length(cur) > 1 && push!(pieces, (curk, cur))
+                cur = key !== nothing ? [ls[l][i - 1]] : Point2f[]
+            end
+            key !== nothing && push!(cur, ls[l][i])
+            curk, curl = key, l
+        end
+        curk !== nothing && length(cur) > 1 && push!(pieces, (curk, cur))
     end
-    for w in 1:nw, pc in pieces[w]
-        lines!(ax, pc; color=colors[w], linewidth=widths[w])
+    sort!(pieces; by=p -> p[1][1])  # wider lines on top
+    for ((w, _, _, _), pc) in pieces
+        lines!(ax, pc; color=:white, linewidth=w + 2)
+    end
+    for ((w, c, dotted, _), pc) in pieces
+        lines!(ax, pc; color=c, linewidth=w, linestyle=dotted ? :dot : :solid)
+    end
+    if labels && colors !== nothing
+        for j in 1:n
+            mine = [pc for ((_, _, _, jj), pc) in pieces if jj == j]
+            isempty(mine) && continue
+            pc = mine[argmax(_line_length.(mine))]
+            text!(
+                ax,
+                pc[cld(length(pc), 2)];
+                text=J.probs[j].name,
+                color=colors[j],
+                fontsize=13,
+                font=:bold,
+                strokecolor=:white,
+                strokewidth=0.8,
+                align=(:center, :bottom),
+            )
+        end
     end
     border_limits!(ax, assemblage)
-    Legend(
-        fig[2, 1],
-        [LineElement(; color=colors[w], linewidth=widths[w]) for w in 1:nw],
-        labels;
-        orientation=:horizontal,
-        framevisible=false,
-    )
+    elements = [
+        LineElement(; color=legcolors[w], linewidth=legwidths[w]) for
+        w in eachindex(leglabels)
+    ]
+    entries = collect(leglabels)
+    if uncertain !== nothing
+        push!(
+            elements,
+            LineElement(;
+                color=RGBf(0.3, 0.3, 0.3), linewidth=legwidths[end], linestyle=:dot
+            ),
+        )
+        push!(entries, "place uncertain: unresolved land, both sides across the sea")
+    end
+    Legend(fig[2, 1], elements, entries; orientation=:horizontal, framevisible=false)
     return fig, support, first, S
 end
