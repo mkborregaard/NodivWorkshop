@@ -8,6 +8,7 @@
 
 # CairoMakie only for saving vector (PDF) files; GLMakie saves raster formats
 using CairoMakie: CairoMakie
+using CSV
 using DataFrames
 using GLM
 using GLMakie
@@ -365,6 +366,138 @@ consensus_e = consensus_sheet(
 )
 consensus_e
 save("figures/Env SOS consensus splits.png", consensus_e)
+
+### ---- Mean consensus SOS per cluster, and the clusters' place in the tree ---- ###
+# EXPLORATORY (needs `sos_consensus`, as above). The consensus SOS itself rather than its
+# sign: the mean of the oriented members' SOS, on one colour scale for all clusters of a
+# space, clipped at the 98th percentile of |mean|. A cell seen by fewer than
+# CONS_MINMEMBERS members is grey, as its "mean" would be one node's SOS. Geography also at
+# rms > LOWTHRESHOLD, the level of the subregions below; climate only at rms > 2, as it
+# has many more clusters at the lower cut.
+const LOWTHRESHOLD = 1.5
+divergent_low_g = divergent_nodes(res_g; by=METRIC, threshold=LOWTHRESHOLD)
+clusters_low_g = sos_clusters(
+    sos_distances(res_g, divergent_low_g; minoverlap=MINOVERLAP),
+    divergent_low_g;
+    simcut=SIMCUT,
+)
+cons_low_g = sos_consensus(res_g, clusters_low_g; consensus_options...)
+
+# One map per cluster. With `previous` (the divergent nodes of a stricter cut) the titles
+# count the nodes new at this cut, and clusters made only of new nodes are titled orange.
+function mean_consensus_sheet(cons, birds, title; ncol, panel, previous=nothing)
+    vals = filter(!isnan, vec(cons.consensus))
+    lim = ceil(2 * quantile(abs.(vals), 0.98)) / 2
+    cmap = cgrad([:royalblue4, :royalblue, RGBf(0.92, 0.91, 0.88), :firebrick, :darkred])
+    m = length(cons.labels)
+    nrow = cld(m, ncol)
+    fig = Figure(; size=(panel[1] * ncol, panel[2] * nrow + 120))
+    for k in 1:m
+        members = cons.members[k]
+        cov = cons.coverage[:, k]
+        seen = [c >= 1 ? 0.0 : NaN for c in cov]
+        v = [
+            c >= cons.minmembers ? clamp(x, -lim, lim) : NaN for
+            (c, x) in zip(cov, cons.consensus[:, k])
+        ]
+        t = "C$(cons.labels[k]) (n=$(length(members))"
+        onlynew = false
+        if previous !== nothing
+            nnew = count(n -> !(n in previous), members)
+            onlynew = nnew == length(members)
+            t =
+                "C$(cons.labels[k])" *
+                (onlynew ? " NEW" : "") *
+                " (n=$(length(members)), $nnew new"
+        end
+        ax = Axis(
+            fig[fldmod1(k, ncol)...];
+            title=t * ")",
+            titlesize=11,
+            titlecolor=onlynew ? :darkorange3 : :black,
+            aspect=DataAspect(),
+        )
+        hidedecorations!(ax)
+        sitemap!(
+            ax,
+            seen,
+            birds;
+            colormap=[:gray70, :gray70],
+            colorrange=(-1, 1),
+            empty_color=:white,
+        )
+        sitemap!(
+            ax, v, birds; colormap=cmap, colorrange=(-lim, lim), empty_color=:transparent
+        )
+    end
+    Colorbar(
+        fig[nrow + 1, 1:ncol];
+        colormap=cmap,
+        limits=(-lim, lim),
+        vertical=false,
+        flipaxis=false,
+        width=Relative(0.8),
+        label="mean SOS of the cluster's members (oriented; red = A, the first member's first " *
+              "daughter over-represented; clipped at ±$lim)\ngrey = fewer than " *
+              "$(cons.minmembers) members cover the cell; white = none",
+    )
+    Label(fig[0, 1:ncol], title; fontsize=16, font=:bold)
+    return fig
+end
+mean_consensus_low_g = mean_consensus_sheet(
+    cons_low_g,
+    birds_g,
+    "Geographic consensus SOS (mean of members), rms > $LOWTHRESHOLD " *
+    "($(length(cons_low_g.labels)) clusters; orange = only nodes with " *
+    "$LOWTHRESHOLD < rms ≤ $THRESHOLD)";
+    ncol=5,
+    panel=(420, 230),
+    previous=Set(divergent_g),
+)
+mean_consensus_low_g
+save("figures/Geo SOS consensus mean rms $LOWTHRESHOLD.png", mean_consensus_low_g)
+mean_consensus_e = mean_consensus_sheet(
+    cons_e,
+    birds_e,
+    "Climate-space consensus SOS (mean of members), rms > $THRESHOLD " *
+    "($(length(cons_e.labels)) clusters; PC1 × PC2)";
+    ncol=5,
+    panel=(360, 330),
+)
+mean_consensus_e
+save("figures/Env SOS consensus mean rms $THRESHOLD.png", mean_consensus_e)
+
+# Age and depth in the tree of each cluster's nodes, as journal-style tables: LaTeX
+# (booktabs) for a manuscript, and HTML to print to PDF from a browser.
+depths_low_g = cluster_depths(cons_low_g, tree)
+depths_e = cluster_depths(cons_e, tree)
+CSV.write("figures/Cluster depths geo rms $LOWTHRESHOLD.csv", depths_low_g)
+CSV.write("figures/Cluster depths env rms $THRESHOLD.csv", depths_e)
+depth_tables = [
+    (
+        "Table 1",
+        "Phylogenetic position of the nodes in each cluster of similar geographic SOS " *
+        "patterns (RMS-SOS > $LOWTHRESHOLD).",
+        depths_low_g,
+    ),
+    (
+        "Table 2",
+        "Phylogenetic position of the nodes in each cluster of similar climate-space SOS " *
+        "patterns (RMS-SOS > $THRESHOLD).",
+        depths_e,
+    ),
+]
+write(
+    "figures/Cluster depth tables.tex",
+    "% requires \\usepackage{booktabs}\n\n" * join(
+        [
+            depth_table_latex(df, caption; label="tab:cluster-depths-$k") for
+            (k, (_, caption, df)) in enumerate(depth_tables)
+        ],
+        "\n",
+    ),
+)
+write("figures/Cluster depth tables.html", depth_tables_html(depth_tables))
 
 ### ---- Regionalisation from the consensus splits (step 2) ---- ###
 # EXPLORATORY (regions.jl; needs the sos-consensus branch of Nodiv). The consensus splits
