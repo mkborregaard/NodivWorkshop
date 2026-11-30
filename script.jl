@@ -46,6 +46,7 @@ res_e, res_g = load(CACHEFILE, "res_e", "res_g")
 
 const METRIC = :rms  # Alternatives are :pval and :gnd
 const THRESHOLD = 2
+const LOWTHRESHOLD = 1.5
 metric_e = getfield(res_e, METRIC)
 metric_g = getfield(res_g, METRIC)
 
@@ -227,6 +228,130 @@ nspecies_scatter = scatter(
 nspecies_scatter
 save("figures/Geo $METRIC vs clade species.png", nspecies_scatter)
 
+function inset_axis(pos; halign, valign, kwargs...)
+    ax = Axis(
+        pos;
+        width=Relative(0.55),
+        height=Relative(0.55),
+        halign,
+        valign,
+        tellwidth=false,
+        tellheight=false,
+        backgroundcolor=:white,
+        titlesize=12,
+        xticklabelsize=10,
+        yticklabelsize=10,
+        kwargs...,
+    )
+    translate!(ax.blockscene, 0, 0, 150)
+    return ax
+end
+
+function node_hover(xname, xs, ys)
+    return function (_, i, _)
+        x, y = round(xs[i]; digits=1), round(ys[i]; digits=2)
+        return "$(allnodes[i])\n$xname: $x\n$METRIC: $y"
+    end
+end
+
+log_ticks = let v = [m * 10.0^k for k in -1:4 for m in (1, 3)]
+    (v, [x < 1 ? string(round(x; digits=1)) : string(round(Int, x)) for x in v])
+end
+
+metric_spaces = (("Environmental", metric_e), ("Geographic", metric_g))
+metric_top = ceil(maximum(max(metric_e[n], metric_g[n]) for n in allnodes); digits=1)
+
+metric_hist = let fig = Figure(; size=(1400, 550))
+    axes = map(enumerate(metric_spaces)) do (col, (space, metric))
+        values_ = [metric[n] for n in allnodes]
+        ax = Axis(
+            fig[1, col]; title="$space: nodes by $METRIC", xlabel="$METRIC", ylabel="nodes"
+        )
+        hist!(ax, values_; bins=0:0.1:metric_top)
+        vlines!(ax, THRESHOLD; linestyle=:dot, color=:black)
+        inset = inset_axis(
+            fig[1, col]; halign=0.95, valign=0.85, title="$METRIC > $LOWTHRESHOLD"
+        )
+        hist!(inset, filter(>(LOWTHRESHOLD), values_); bins=LOWTHRESHOLD:0.1:metric_top)
+        vlines!(inset, THRESHOLD; linestyle=:dot, color=:black)
+        return ax, inset
+    end
+    linkaxes!(first.(axes)...)
+    linkaxes!(last.(axes)...)
+    fig
+end
+metric_hist
+# save("figures/Env and geo $METRIC histogram.png", metric_hist)
+
+ages_all = node_ages(tree, allnodes)
+metric_age = let fig = Figure(; size=(1400, 550))
+    ages = [ages_all[n] for n in allnodes]
+    axes = map(enumerate(metric_spaces)) do (col, (space, metric))
+        values_ = [metric[n] for n in allnodes]
+        ax = Axis(
+            fig[1, col];
+            title="$space: $METRIC by node age",
+            xlabel="node age (Myr)",
+            ylabel="$METRIC",
+            xscale=log10,
+            xticks=log_ticks,
+        )
+        scatter!(
+            ax,
+            ages,
+            values_;
+            markersize=5,
+            inspector_label=node_hover("age", ages, values_),
+        )
+        hlines!(ax, THRESHOLD; linestyle=:dot, color=:black, inspectable=false)
+        return ax
+    end
+    linkaxes!(axes...)
+    DataInspector(fig)
+    fig
+end
+metric_age
+# save("figures/Env and geo $METRIC by node age.png", metric_age)
+
+occupied_of_g = clade_richness(birds_g, tree)
+occupied_g = Dict(node => count(>(0), occupied_of_g(node)) for node in allnodes)
+metric_clade = let fig = Figure(; size=(1100, 800))
+    nspecies = [nspecies_g[n] for n in allnodes]
+    areas = ((occupied_e, "occupied env sites"), (occupied_g, "occupied grid cells"))
+    for (row, (space, metric), (occupied, sites)) in zip(1:2, metric_spaces, areas)
+        values_ = [metric[n] for n in allnodes]
+        area = [occupied[n] for n in allnodes]
+        panels = (
+            (1, nspecies, "species in clade", "clade size"),
+            (2, area, sites, "clade area"),
+        )
+        for (col, xs, xname, what) in panels
+            ax = Axis(
+                fig[row, col];
+                title="$space: $METRIC by $what",
+                xlabel=xname,
+                ylabel="$METRIC",
+                xscale=log10,
+                xticks=log_ticks,
+            )
+            scatter!(
+                ax,
+                xs,
+                values_;
+                markersize=5,
+                inspector_label=node_hover(xname, xs, values_),
+            )
+            hlines!(ax, THRESHOLD; linestyle=:dot, color=:black, inspectable=false)
+        end
+    end
+    linkyaxes!(contents(fig[:, :])...)
+    linkxaxes!(contents(fig[:, 1])...)
+    DataInspector(fig)
+    fig
+end
+metric_clade
+# save("figures/Env and geo $METRIC by clade size and area.png", metric_clade)
+
 ### ---- Grouping divergent nodes by SOS-pattern similarity ---- ###
 # Complete-linkage clustering of each space's divergent nodes, cut at |r| >= SIMCUT: every
 # pair of nodes in a cluster has SOS maps correlated at |r| >= SIMCUT, every node is in
@@ -292,7 +417,6 @@ save("figures/Env SOS clusters.png", heat_e)
 # The ages of the clustered nodes: one line per SOS cluster (of more than one node) of the
 # divergent nodes above the lower cutoff LOWTHRESHOLD, which takes in the rms > THRESHOLD
 # nodes as well. The clusters are sorted by their oldest node, oldest at the top.
-const LOWTHRESHOLD = 1.5
 lowdivergent_g = divergent_nodes(res_g; by=METRIC, threshold=LOWTHRESHOLD)
 lowdivergent_e = divergent_nodes(res_e; by=METRIC, threshold=LOWTHRESHOLD)
 lowclusters_g = sos_clusters(
