@@ -4,7 +4,9 @@
 
 ## Where to resume
 
-**The next step is to offer the user a sensitivity check of the gridded regions** (see "Next step" below), before anything else. The other open gap is a comparison with a published regionalisation such as Holt et al. 2013; the user had not yet chosen between the two, and the sensitivity check is the recommended first. Do not start either without the user's go-ahead.
+**The next step is to offer the user a sensitivity check of the gridded regions** (see "Next step" below), before anything else. Do not start it without the user's go-ahead.
+
+**Do not use the Holt et al. regions** in any way (training, tuning or validation). The border-lines session records this as the user's rule. An earlier status offered a comparison with Holt et al. 2013 as an option here; that conflicts with the rule, so it is withdrawn unless the user says otherwise.
 
 The user has not decided which is the main output: the **gridded regions** (this branch) or the **consensus border lines** (branch `sos-border-lines-maxwater`). Both start from the same consensus splits.
 
@@ -13,8 +15,8 @@ The user has not decided which is the main output: the **gridded regions** (this
 | Repository | Branch | State |
 |---|---|---|
 | Nodiv | `sos-consensus` (a4b7c06) | `sos_consensus` / `SOSConsensus`, tested; pushed to GitHub, **not released** (no version bump, no tag: the user said not yet) |
-| NodivWorkshop | `sos-consensus-regions` | 0d70655 regionalisation (`regions.jl`, script section), bc79b3f mean consensus SOS sheets and cluster depth tables, 2fb72eb PNG illustrations, plus this file. Local only, not pushed |
-| NodivWorkshop | `sos-border-lines` → `sos-border-lines-maxwater` | Border-line alternative, in its own worktree (`NodivWorkshop-border-lines`), with an untracked `scratch/` of prototypes and figures. Local only. Branched from 0d70655 |
+| NodivWorkshop | `sos-consensus-regions` | 0d70655 regionalisation (`regions.jl`, script section), bc79b3f mean consensus SOS sheets and cluster depth tables, 2fb72eb PNG illustrations, plus this file. Pushed to GitHub |
+| NodivWorkshop | `sos-border-lines` → `sos-border-lines-maxwater` | Border-line alternative, in its own worktree (`NodivWorkshop-border-lines`), with an untracked `scratch/` of prototypes and figures whose `CLAUDE.md` is that work's status. Pushed to GitHub. Branched from 0d70655 |
 | NodivWorkshop | `main` | Pushed, pins the released Nodiv 0.3.0 |
 | NodivMakie | `main` | Clean, released v0.4.1 |
 
@@ -40,7 +42,7 @@ The user has not decided which is the main output: the **gridded regions** (this
 ## Open gaps
 
 1. **Robustness (sensitivity check)** — not done. All settings are choices, not estimates.
-2. **Comparison with a published regionalisation** (e.g. Holt et al. 2013) — not done.
+2. **External validation** — none; the Holt et al. regions are ruled out (see above), so any other comparison is for the user to decide.
 3. **Attribution** — no table or map yet of which clusters (clades) draw each border, though the split signatures hold it.
 4. **Palearctic belts** — deferred by the user.
 5. **Reproducibility** — needs the Nodiv 0.3.1 release.
