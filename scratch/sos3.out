@@ -1,0 +1,12 @@
+  sweep 1 (pull 0.80): 1117247 nodes changed
+  sweep 2 (pull 0.60): 58326 nodes changed
+  sweep 3 (pull 0.40): 25017 nodes changed
+  sweep 4 (pull 0.20): 7428 nodes changed
+  sweep 5 (pull 0.00): 12741 nodes changed
+  sweep 6 (pull 0.00): 389 nodes changed
+  sweep 7 (pull 0.00): 0 nodes changed
+845.826524 seconds (61.60 M allocations: 25.938 GiB, 1.39% gc time, 0.06% compilation time)
+joint own 100 + shared 200: drawn 1312263 km, 92.1% shared, union 467573 km, pieces median 3, closed loops 37
+own 300 on the same 43: drawn 889696 km, 37.3% shared, union 702303 km
+
+[elapsed 959.8 s]

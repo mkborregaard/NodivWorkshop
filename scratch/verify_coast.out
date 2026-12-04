@@ -1,0 +1,2 @@
+224.209493 seconds (397.20 M allocations: 40.030 GiB, 1.16% gc time, 9.06% compilation time: 36% of which was recompilation)
+36 splits; (total = 580454.8461214019, shared = 0.6724638443995848, union = 322760.7211356402)

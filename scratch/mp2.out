@@ -1,0 +1,4 @@
+210.953748 seconds (20.30 M allocations: 12.968 GiB, 0.52% gc time)
+onemember_p50: 39 splits (rms>2 9, new rms>1.5 30); unmerged 444557 km; merged drawn 655434 km, 82.4% shared, union 310314 km; closed loops 2
+
+[elapsed 300.3 s]

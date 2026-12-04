@@ -1,0 +1,6 @@
+138.442877 seconds (4.54 M allocations: 10.254 GiB, 0.45% gc time)
+2000_250_2000: 35 splits, drawn 232939 km, 36.4% shared, union 187781 km
+136.531923 seconds (6.40 M allocations: 10.321 GiB, 0.57% gc time)
+4000_250_2000: 35 splits, drawn 316993 km, 49.0% shared, union 220926 km
+
+[elapsed 333.9 s]

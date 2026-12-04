@@ -1,0 +1,7 @@
+3000 unmerged: drawn 273657 km, 15.0% shared, union 248202 km
+140.031068 seconds (5.54 M allocations: 10.599 GiB, 0.64% gc time, 0.00% compilation time)
+3000_250_2000: 36 splits, drawn 280411 km, 43.7% shared, union 208746 km
+382.416430 seconds (5.90 M allocations: 12.216 GiB, 0.40% gc time, 0.10% compilation time)
+3000_halfwidth2: 36 splits, drawn 314372 km, 73.7% shared, union 172715 km
+
+[elapsed 567.8 s]
