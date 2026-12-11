@@ -136,7 +136,12 @@ Open a REPL with `julia --project=.` (or use VS Code) and evaluate the `using` b
 `include("functions.jl")` at the top first. After that, go through the script in any order.
 
 Every figure is kept in a variable (`richness_g`, `metric_tree_e`, `heat_g`,
-`tree_clusters_e`, …). Evaluate the variable to show the figure. Below each figure is a
+`tree_clusters_e`, …). Evaluate the variable to show the figure. The figures of the
+divergent nodes and their SOS clusters are made at both rms cuts, 2 (`THRESHOLD`) and 1.5
+(`LOWTHRESHOLD`). Each is kept in a Dict keyed by the cut (`tree_clusters_g[1.5]`), and
+the cut is in its title and file name (`Geo SOS clusters on the phylogeny rms 1.5.png`).
+The cluster numbers belong to their cut: cluster 3 at rms > 2 is not cluster 3 at
+rms > 1.5. Below each figure is a
 commented-out `save("figures/…", fig)` line. Uncomment it to write the figure to Drive.
 GLMakie writes raster formats. For vector files, use
 `save("figures/name.pdf", fig; backend = CairoMakie)`. The `node_panel_pdf` calls at the

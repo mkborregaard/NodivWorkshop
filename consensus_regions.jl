@@ -74,6 +74,9 @@ consensus_options = (;
 )
 cons_g = sos_consensus(res_g, clusters_g; consensus_options...)
 cons_e = sos_consensus(res_e, clusters_e; consensus_options...)
+# Geography also at rms > LOWTHRESHOLD, the level of the subregions below; climate only at
+# rms > THRESHOLD, as it has many more clusters at the lower cut
+cons_low_g = sos_consensus(res_g, lowclusters_g; consensus_options...)
 display(cons_g)
 display(cons_e)
 
@@ -114,28 +117,39 @@ function consensus_sheet(cons, birds, title; ncol, panel)
     return fig
 end
 consensus_g = consensus_sheet(
-    cons_g, birds_g, "Geographic: consensus SOS split per cluster"; ncol=2, panel=(800, 420)
+    cons_g,
+    birds_g,
+    "Geographic: consensus SOS split per cluster, $METRIC > $THRESHOLD";
+    ncol=2,
+    panel=(800, 420),
 )
 consensus_g
-save("figures/Geo SOS consensus splits.png", consensus_g)
+save("figures/Geo SOS consensus splits $METRIC $THRESHOLD.png", consensus_g)
+consensus_low_g = consensus_sheet(
+    cons_low_g,
+    birds_g,
+    "Geographic: consensus SOS split per cluster, $METRIC > $LOWTHRESHOLD";
+    ncol=3,
+    panel=(700, 380),
+)
+consensus_low_g
+save("figures/Geo SOS consensus splits $METRIC $LOWTHRESHOLD.png", consensus_low_g)
 consensus_e = consensus_sheet(
     cons_e,
     birds_e,
-    "Environmental: consensus SOS split per cluster";
+    "Environmental: consensus SOS split per cluster, $METRIC > $THRESHOLD";
     ncol=5,
     panel=(360, 320),
 )
 consensus_e
-save("figures/Env SOS consensus splits.png", consensus_e)
+save("figures/Env SOS consensus splits $METRIC $THRESHOLD.png", consensus_e)
 
 ### ---- Mean consensus SOS per cluster, and the clusters' place in the tree ---- ###
 # EXPLORATORY (needs `sos_consensus`, as above). The consensus SOS itself rather than its
 # sign: the mean of the oriented members' SOS, on one colour scale for all clusters of a
 # space, clipped at the 98th percentile of |mean|. A cell seen by fewer than
-# CONS_MINMEMBERS members is grey, as its "mean" would be one node's SOS. Geography also at
-# rms > LOWTHRESHOLD, the level of the subregions below; climate only at rms > 2, as it
-# has many more clusters at the lower cut.
-cons_low_g = sos_consensus(res_g, lowclusters_g; consensus_options...)
+# CONS_MINMEMBERS members is grey, as its "mean" would be one node's SOS. Geography at
+# rms > LOWTHRESHOLD (cons_low_g above), climate at rms > THRESHOLD.
 
 # One map per cluster. With `previous` (the divergent nodes of a stricter cut) the titles
 # count the nodes new at this cut, and clusters made only of new nodes are titled orange.
