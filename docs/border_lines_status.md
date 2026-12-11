@@ -2,6 +2,18 @@
 
 *Status as of 2026-12-04. A new working session picks up the border-line work here. The method is documented in `sos_pattern_grouping_design.md`, and the full hand-over, with every finding, is `scratch/CLAUDE.md`. This file records where the work stands, what was tried, what was decided and what is open.*
 
+## Where the code is (2026-12-11)
+
+The regionalisation work is kept apart from `script.jl`, as it may become a paper of its own. It still builds on `script.jl`, which saves what the work needs to `data/script_results.jld2`. Each script loads the results of the one before it:
+
+| Step | Script | Helpers | Saves |
+|---|---|---|---|
+| SOS clusters | `script.jl` (its last block) | `functions.jl` | `data/script_results.jld2` |
+| Consensus splits and gridded regions | `consensus_regions.jl` | `consensus_regions_functions.jl` | `data/consensus_regions.jld2` |
+| Border lines | `consensus_borders.jl` | `consensus_borders_functions.jl`, `consensus_borders_joint.jl` | `data/consensus_borders.jld2` |
+
+`traitsscript.jl` likewise saves its overlaps and divergence classes to `data/traitsscript_results.jld2`. Both `consensus_*` scripts need `sos_consensus` from the unreleased `sos-consensus` branch of Nodiv.
+
 ## Where to resume
 
 **Wait for the user's decision on the line method** (A/B lines, sign-change lines or a hybrid, see below) before any new method work. On 29 Nov the user said of the sign-change lines: "I need to give this more thought". No decision has come since.
@@ -25,7 +37,7 @@ The user has not decided which is the main output: these **border lines**, or th
 | NodivWorkshop | `sos-border-lines` | 72dbc99 lines between the A/B sides (`border_lines.jl`), 6edbcac joint merge of all splits (`joint_borders.jl`), ca975e0 `merge` option (band half-width). Branched from 0d70655 on `sos-consensus-regions` |
 | NodivWorkshop | `sos-border-lines-maxwater` | ed14d5a `maxwater` sea cap, ced13d7 / 25f58d2 / 0b6b7bf map styling (two widths, cluster colours, dotted uncertain stretches, Natural Earth land, labels at line ends), 2938fdb the `scratch/` folder, plus this file. Pushed |
 
-`script.jl` on the branch still uses the strict consensus, no sea cap, and fixed merging of 250 km on land and 2000 km at sea.
+`consensus_borders.jl` (formerly a section of `script.jl`) still uses the strict consensus, no sea cap, and fixed merging of 250 km on land and 2000 km at sea.
 
 **`scratch/`** holds the Nov 2026 session drivers. They are a record and do not run as they stand. They expected a persistent Julia server that held the data and the cached results, with paths into the old scratchpad. `bor*`/`mw*` are the sea cap, `mm*`/`mp*`/`r17` the one-member runs, `eth*` the Ethiopia loop, `sheet1` the cluster sheets, and `sosign_defs.jl` + `sos*.jl` the sign-change experiment. `env/Project.toml` is the environment without its dev-path `[sources]`. Twelve figures are committed. The other 34 stay git-ignored on the user's first Mac. **No Julia server is running**: it was stopped on 3 Dec, and a new one is started when experiments resume.
 
@@ -79,4 +91,4 @@ Figures: `scratch/figs/sosign_raw_africa.png`, `sosign_joint300_africa.png`, `so
 3. The sea cap (3000 km?); merge scaling (fixed km vs half-width) and the land vs sea factor.
 4. Line style (strands per cluster vs strongest on top); outlines of strong areas as a second line type; dotting uncertain stretches by landmass.
 5. Leave-one-out uncertainty for line placement.
-6. What goes into `script.jl`, the order to merge the branches, and the Nodiv 0.3.1 release.
+6. The Nodiv 0.3.1 release. (The code now lives in `consensus_borders.jl` and its helpers, merged with the gridded regions on branch `sos-regionalisation`; see "Where the code is".)

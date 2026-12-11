@@ -2,6 +2,18 @@
 
 *Status as of 2026-12-03. This file is where a new working session picks up the regionalisation work. The method itself is documented in `sos_pattern_grouping_design.md` (sections "Consensus splits per cluster" and "Regionalisation from the consensus splits"); this file records where the work stands, what was decided, and what comes next.*
 
+## Where the code is (2026-12-11)
+
+The regionalisation work is kept apart from `script.jl`, as it may become a paper of its own. It still builds on `script.jl`, which saves what the work needs to `data/script_results.jld2`. Each script loads the results of the one before it:
+
+| Step | Script | Helpers | Saves |
+|---|---|---|---|
+| SOS clusters | `script.jl` (its last block) | `functions.jl` | `data/script_results.jld2` |
+| Consensus splits and gridded regions | `consensus_regions.jl` | `consensus_regions_functions.jl` | `data/consensus_regions.jld2` |
+| Border lines | `consensus_borders.jl` | `consensus_borders_functions.jl`, `consensus_borders_joint.jl` | `data/consensus_borders.jld2` |
+
+`traitsscript.jl` likewise saves its overlaps and divergence classes to `data/traitsscript_results.jld2`. Both `consensus_*` scripts need `sos_consensus` from the unreleased `sos-consensus` branch of Nodiv.
+
 ## Where to resume
 
 **The next step is to offer the user a sensitivity check of the gridded regions** (see "Next step" below), before anything else. Do not start it without the user's go-ahead.
@@ -20,7 +32,7 @@ The user has not decided which is the main output: the **gridded regions** (this
 | NodivWorkshop | `main` | Pushed, pins the released Nodiv 0.3.0 |
 | NodivMakie | `main` | Clean, released v0.4.1 |
 
-**Running it.** The workshop pins Nodiv 0.3.0, which has no `sos_consensus`, so the regionalisation only runs against the local Nodiv checkout on branch `sos-consensus`. Do it in a throwaway environment outside the repo (the workshop commits released versions only, never dev paths): a temporary project with the workshop's dependencies plus CSV, Clustering and Colors, and `[sources]` entries pointing Nodiv (and, if needed, NodivMakie) at the local checkouts. Then `include` the workshop's `functions.jl` and `regions.jl` and run the relevant `script.jl` sections against the cached `data/node_analysis.jld2` (`res_e`, `res_g`). **Never re-run `node_metrics`** (the expensive step); nothing here invalidates the cache. To make the branch runnable from committed state, Nodiv needs a release (0.3.1) — the user's call.
+**Running it.** The workshop pins Nodiv 0.3.0, which has no `sos_consensus`, so the regionalisation only runs against the local Nodiv checkout on branch `sos-consensus`. Do it in a throwaway environment outside the repo (the workshop commits released versions only, never dev paths): a temporary project with the workshop's dependencies plus CSV, Clustering and Colors, and `[sources]` entries pointing Nodiv (and, if needed, NodivMakie) at the local checkouts. Then run `consensus_regions.jl` in it, after the last block of `script.jl` has written `data/script_results.jld2`; both work from the cached `data/node_analysis.jld2` (`res_e`, `res_g`). **Never re-run `node_metrics`** (the expensive step); nothing here invalidates the cache. To make the branch runnable from committed state, Nodiv needs a release (0.3.1) — the user's call.
 
 **Outputs** go to `figures/` (gitignored, on Google Drive): `Geo SOS regions.png`, `Env SOS regions.png`, `Env SOS consensus splits on the map.png`, the consensus split sheets, `Geo SOS consensus mean rms 1.5.png`, `Env SOS consensus mean rms 2.png`, `Cluster depth tables.pdf/.tex/.html` and the two `Cluster depths … .csv`.
 

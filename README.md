@@ -90,7 +90,9 @@ anything.
 | `traitsexplorer.jl` | Opens the trait explorer from a terminal. |
 | `script.jl` | The main analysis. Work through it interactively, a line or a block at a time. It is not meant to be run top to bottom. |
 | `traitsscript.jl` | The analysis of the clades' traits: the PCA of the AVONET morphometrics, the trait explorer, and the overlap of the child clades in trait space. Worked through the same way. |
+| `consensus_regions.jl`, `consensus_borders.jl` | Exploratory regionalisation from the consensus splits of the SOS clusters: gridded regions, and border lines of the same splits. Run `script.jl` first (its last block saves the clusters), then `consensus_regions.jl`, then `consensus_borders.jl`; each loads the `.jld2` file the one before it saves. They need the unreleased `sos_consensus` from Nodiv. See `docs/sos_pattern_grouping_design.md`. |
 | `functions.jl`, `traitfunctions.jl` | Finished helper functions for the scripts. |
+| `consensus_regions_functions.jl`, `consensus_borders_functions.jl`, `consensus_borders_joint.jl` | Exploratory helper functions for the two `consensus_*` scripts. |
 | `preprocess.jl` | Cleans the raw data into `data/clean/`. |
 | `create_objects.jl` | Builds the tree and the assemblages from the cleaned data. |
 | `setup.jl` | Setup and updates (see above). |

@@ -101,7 +101,7 @@ A data-chosen number of patterns would need a valid null: surrogate SOS maps tha
 
 ## Consensus splits per cluster (exploratory, 2026-11-27)
 
-*Step 1 towards a biogeographic regionalisation. Step 2 would overlay the clusters' splits so they bisect each other. Uses `sos_consensus` from the `sos-consensus` branch of Nodiv, which is not yet released.*
+*Step 1 towards a biogeographic regionalisation. Step 2 would overlay the clusters' splits so they bisect each other. Uses `sos_consensus` from the `sos-consensus` branch of Nodiv, which is not yet released. The code is in the first sections of `consensus_regions.jl`.*
 
 The sign of a node's SOS divides the map into two areas, where one daughter clade or the other is over-represented. A cluster's consensus split divides it where the cluster's members agree. The choices: combine by the **mean SOS**, use a **third "unresolved" class**, build it for **both spaces**, and use **multi-node clusters only**.
 
@@ -114,7 +114,7 @@ The sign of a node's SOS divides the map into two areas, where one daughter clad
 
 ## Regionalisation from the consensus splits (exploratory, 2026-11-27)
 
-*Step 2. The consensus splits of the clusters are stacked so they bisect each other, which gives a regionalisation. The code is in `regions.jl` and the section "Regionalisation from the consensus splits" of `script.jl`. It stays in the workshop until the method settles.*
+*Step 2. The consensus splits of the clusters are stacked so they bisect each other, which gives a regionalisation. The code is in `consensus_regions_functions.jl` and the section "Regionalisation from the consensus splits" of `consensus_regions.jl`. It stays in the workshop until the method settles.*
 
 **Two levels.** Regions come from the splits of the clusters at RMS-SOS > 2. Subregions come from those at RMS-SOS > 1.5, inside each region's clearly placed cells. In the map, a region is a hue and a subregion is a lighter or darker shade of it.
 
@@ -150,7 +150,7 @@ Each geographic cell can take its climate bin's region (`climate_bins`, via `ID_
 
 ## Border lines between the sides of a split (exploratory, 2026-11-28)
 
-*An alternative to classifying cells: the border between side A and side B of each split, drawn as a smooth line over the map. The code is in `border_lines.jl` and the section "Border lines between the sides of the consensus splits" of `script.jl`. Geographic splits only, with the same strict consensus (`minsos = 1`, `minagreement = 0.75`, `minmembers = 2`) as the regionalisation.*
+*An alternative to classifying cells: the border between side A and side B of each split, drawn as a smooth line over the map. The code is in `consensus_borders_functions.jl` and the section "Border lines between the sides of the consensus splits" of `consensus_borders.jl`. Geographic splits only, with the same strict consensus (`minsos = 1`, `minagreement = 0.75`, `minmembers = 2`) as the regionalisation.*
 
 **The line.** It is the zero contour of a signed distance field: the distance to the nearest A cell minus the distance to the nearest B cell. That contour lies midway between the two sides:
 - where A and B touch, it follows their boundary;
@@ -183,7 +183,7 @@ Repeats are judged on the lines, not the cells. The rms > 1.5 clusters often con
 
 ## Consensus border lines found jointly (exploratory, 2026-11-28)
 
-*The border lines above are drawn one split at a time, so where several splits put a border in the same place the overlay shows a bundle of near-parallel lines. Here the borders of all the splits in the overlay are placed together, so that lines close to each other become one line. The code is in `joint_borders.jl` and at the end of the border-lines section of `script.jl`.*
+*The border lines above are drawn one split at a time, so where several splits put a border in the same place the overlay shows a bundle of near-parallel lines. Here the borders of all the splits in the overlay are placed together, so that lines close to each other become one line. The code is in `consensus_borders_joint.jl` and at the end of the border-lines section of `consensus_borders.jl`.*
 
 **The energy.** Each split gives every node of the raster (twice the grid's resolution, oceans included) a side, A or B. The labels of all splits minimise:
 - **Side costs.** A node on the wrong side of the split's own midline costs its area × |d_A − d_B|, the smoothed distance field of `border_lines`. Moving a stretch of border a distance x off the midline therefore costs about x² per km of border.
@@ -229,7 +229,7 @@ Stacking the joint labels instead of the raw +1/−1/0 splits would give regions
 | merge 3 | 85% | 278k km |
 | merge 2, by member count | 83% | 277k km |
 
-Lines merge much more in the Sahara–Arabia belt, the Indian Ocean and Southeast Asia, while the two main Pacific lines stay apart. The member weighting barely matters (clusters have 2–9 members, and h varies far more). Where h is very large, moving a line costs almost nothing and the cut takes the shortest way within the band, so straight lines appear (northern North America, Siberia, the Bay of Bengal, the South Atlantic). Their exact course carries no information. Not yet used in `script.jl`.
+Lines merge much more in the Sahara–Arabia belt, the Indian Ocean and Southeast Asia, while the two main Pacific lines stay apart. The member weighting barely matters (clusters have 2–9 members, and h varies far more). Where h is very large, moving a line costs almost nothing and the cut takes the shortest way within the band, so straight lines appear (northern North America, Siberia, the Bay of Bengal, the South Atlantic). Their exact course carries no information. Not yet used in `consensus_borders.jl`.
 
 **Capping the sea a line may cross (option `maxwater`, 2026-11-29).** For terrestrial organisms a border can lie anywhere in a sea gap, so a line through open ocean says only that the two sides differ, and most of the merging work above was spent on such lines. With `maxwater` (km), a line is drawn only where the great circles from the point to the nearest A and nearest B cell cross at most that much sea (no grid cell). Wide unresolved bands on land are unaffected, unlike with `maxgap`. Per-split lines (no merging): 563k km drawn without a cap, 325k at 4000 km, 286k at 3000 km and 240k at 2000 km.
 - **All caps:** all Pacific lines and the South Atlantic go. The Mozambique Channel, Wallacea, the Tasman Sea and the Caribbean stay.

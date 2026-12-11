@@ -71,6 +71,23 @@ trait_divergence = divergence_classes(
 divergence_label =
     "divergent in ($METRIC > $DIVERGENCE_THRESHOLD, trait overlap < $OVERLAP_THRESHOLD)"
 
+# The overlaps and the divergence classes, saved with their settings so later scripts can
+# start from them without this one. Rerun this block whenever the settings above change.
+const TRAITSFILE = "data/traitsscript_results.jld2"
+jldsave(
+    TRAITSFILE;
+    METRIC,
+    THRESHOLD,
+    TRAIT_PCS,
+    DIVERGENCE_THRESHOLD,
+    OVERLAP_THRESHOLD,
+    pca_explained,
+    env_overlap,
+    trait_pts,
+    trait_overlap,
+    trait_divergence,
+)
+
 # The species images, as in script.jl's explorers, only if that folder is there
 const IMAGEDIR = "bow_images/workshop_species"
 trait_fig, trait_explorer_tree = trait_explorer(

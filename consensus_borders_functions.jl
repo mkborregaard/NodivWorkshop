@@ -1,8 +1,8 @@
 # EXPLORATORY: the border between the two sides of each consensus SOS split, as a smooth
-# line over the map - an alternative to classifying cells (regions.jl). Uses
-# `sos_consensus` from the sos-consensus branch of Nodiv, and `grid_index` and
-# `_cell_rect` from regions.jl. See "Border lines between the sides of a split" in
-# docs/sos_pattern_grouping_design.md.
+# line over the map - an alternative to classifying cells (consensus_regions_functions.jl).
+# Uses `sos_consensus` from the sos-consensus branch of Nodiv, and `grid_index` and
+# `_cell_rect` from consensus_regions_functions.jl. See "Border lines between the sides of
+# a split" in docs/sos_pattern_grouping_design.md. The script is consensus_borders.jl.
 #
 # The pieces:
 # - `border_lines`: the border lines of every split of an `SOSConsensus`

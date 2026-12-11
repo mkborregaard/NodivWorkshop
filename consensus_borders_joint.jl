@@ -1,6 +1,6 @@
 # EXPLORATORY: consensus border lines, found jointly for many splits. Builds on
-# border_lines.jl (include that first). See "Consensus border lines found jointly" in
-# docs/sos_pattern_grouping_design.md.
+# consensus_borders_functions.jl (include that first). See "Consensus border lines found
+# jointly" in docs/sos_pattern_grouping_design.md. The script is consensus_borders.jl.
 #
 # Each split gives every node of a raster a side, A or B. The energy is
 #   the sum over splits of the cost of each node's side: |d_A - d_B| * area for a node on
