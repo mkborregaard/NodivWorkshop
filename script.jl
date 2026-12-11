@@ -41,10 +41,10 @@ if !isfile(CACHEFILE)
     res_g = node_metrics(birds_g, tree; nsims=200)
     jldsave(CACHEFILE; res_e, res_g)
 end
-# Each a NodeMetrics: nodes (in tree order), gnd, rms, sd, ses, pval, varying and sos
+# Each a NodeMetrics: nodes (in tree order), gnd, rms, sd, varying and sos
 res_e, res_g = load(CACHEFILE, "res_e", "res_g")
 
-const METRIC = :rms  # Alternatives are :pval and :gnd
+const METRIC = :rms  # The alternative is :gnd
 const THRESHOLD = 2
 metric_e = getfield(res_e, METRIC)
 metric_g = getfield(res_g, METRIC)
