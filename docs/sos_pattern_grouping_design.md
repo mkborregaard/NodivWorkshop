@@ -98,3 +98,52 @@ A pair similar in environmental but not geographic space marks the same climatic
 ## Follow-up
 
 A data-chosen number of patterns would need a valid null: surrogate SOS maps that preserve their autocorrelation, as in spin or shift tests. These don't fit easily on a non-toroidal geographic grid or on the environmental bins. Block resampling of cells would likewise give more honest cluster support than independent resampling. Neither is needed for the current method.
+
+## Consensus splits per cluster (exploratory, 2026-11-27)
+
+*Step 1 towards a biogeographic regionalisation. Step 2 would overlay the clusters' splits so they bisect each other. Uses `sos_consensus` from the `sos-consensus` branch of Nodiv, which is not yet released.*
+
+The sign of a node's SOS divides the map into two areas, where one daughter clade or the other is over-represented. A cluster's consensus split divides it where the cluster's members agree. The choices: combine by the **mean SOS**, use a **third "unresolved" class**, build it for **both spaces**, and use **multi-node clusters only**.
+
+1. **Orientation.** The sign of each member's SOS is chosen by the leading eigenvector of the members' signed `r`, computed over shared cells with the same `minoverlap` as the clustering. When every pair has `|r| ≥ s > 0.5`, the orientation is unambiguous: two maps correlating at `r ≥ s` with a third cannot correlate at `r ≤ −s` with each other. At `SIMCUT = 0.6` every cluster in both spaces oriented without conflict. 11 of 37 geographic members and 30 of 94 environmental members were flipped.
+2. **Labelling.** The member first in tree order keeps its sign. Area A is where its first daughter is over-represented. Which area is "A" carries no other meaning.
+3. **Consensus.** Per cell, the mean of the oriented SOS over the members with an SOS there. Members without one are left out, not counted as 0. Each member correlates with the consensus over its own cells at a median r of 0.95 (geographic) and 0.92 (environmental). The minimum is 0.85 and 0.77.
+4. **Unresolved** if fewer than `minmembers = 2` members have an SOS in the cell, if fewer than half of them (`minagreement = 0.5`) have the sign of the mean, or if `|mean| < minsos` (0, off).
+
+**What drives "unresolved".** It is almost entirely `minmembers`, not disagreement. Disagreement leaves at most 310 cells unresolved in any geographic cluster. Several geographic clusters pair a near-global node with regional ones. In cluster 1, Node 18734 covers 16,835 cells and the others 1,800 to 4,500. In cluster 9, Node 6832 covers 15,621 cells and Node 9875 covers 1,118. These are resolved only where the members overlap, as their |r| was measured only there. Outside the overlap a single node's split speaks, which is not a consensus. `minmembers = 1` would extend such splits to the whole range of the widest member. That is a choice for step 2.
+
+## Regionalisation from the consensus splits (exploratory, 2026-11-27)
+
+*Step 2. The consensus splits of the clusters are stacked so they bisect each other, which gives a regionalisation. The code is in `regions.jl` and the section "Regionalisation from the consensus splits" of `script.jl`. It stays in the workshop until the method settles.*
+
+**Two levels.** Regions come from the splits of the clusters at RMS-SOS > 2. Subregions come from those at RMS-SOS > 1.5, inside each region's clearly placed cells. In the map, a region is a hue and a subregion is a lighter or darker shade of it.
+
+**Which splits have a say.** Splits use the strict consensus thresholds: mean |SOS| ≥ 1, at least 75% of covering members agreeing, and at least 2 members. Weak or contested cells then count as "no opinion" for that split. With the lenient defaults the subregions fragment, giving 63 instead of 19.
+
+**Method** (`classify_cells`):
+1. **Candidate regions.** Codes (+1/−1/0 per split) are grouped by complete linkage, allowing at most `tol` splits on which two codes are on opposite sides; 0 never disagrees. Each group is summarised by its signature, the side most of its cells are on, per split.
+2. **Scoring.** Every cell is scored against each region it contradicts on at most `tol` splits, by agreements minus disagreements with the signature:
+   - one best region: the cell is clearly placed;
+   - a tie between two: a transition between them;
+   - otherwise: undecided.
+
+   Groups with fewer than `minsize` clear cells are dropped, and the cells scored again.
+3. **Geographic step.** Cells are scored again against only the regions with clear cells within `radius` grid steps, about 500 km; the geographic grid wraps across the date line. The comparison is otherwise purely by split pattern. Without this step, ties with far-away regions produced transitions between non-neighbours, such as India between Indo-Malaya and Australia.
+4. **Specks.** Pieces of a region smaller than `minpiece` connected cells (10, or 3 climate bins) become undecided. Each connected transition zone must have a solid piece of both its regions within `radius`. Without this, a few cells that matched a distant region seeded transitions and specks of that region, as in the Sahel and Maghreb.
+
+**Geographic result (strict, tolerance 0):** 8 regions and 19 subregions.
+- **Shares of cells:** 79% clearly placed, 6% in a transition, 16% undecided.
+- **Regions:** Nearctic, Neotropics (Amazonia), southern South America, Palearctic, Afrotropics, Indo-Malaya, New Guinea/Wallacea, Australia.
+- **Transitions,** all between neighbours: Mexico, Beringia, the Cerrado and Atlantic Forest, southern China, northern Australia.
+- **Undecided:** the Sahara–Arabia block, the high Arctic and oceanic islands. These are mostly cells that no split places, where few species live and the null model barely varies.
+- **Disjunct parts of regions:** Madagascar is Indo-Malayan, Sulawesi and the Philippines are Australian, and a piece of Texas and north-eastern Mexico is Neotropical. They come from splits that pair distant areas, such as the Africa vs Asia split putting Madagascar on the Asian side.
+
+**Climate space.** Its 22 splits are variants of two axes, cold–warm and wet–dry, so complete linkage needs a tolerance:
+- **Tolerance 6/3** (regions/subregions): 6 regions; 91% of bins clear, 3% in a transition, 5% undecided.
+- **Tolerance 4/2:** 10 regions; 81% / 11% / 9%.
+
+Each geographic cell can take its climate bin's region (`climate_bins`, via `ID_env`) to show the climate regions on the map.
+
+**Open:**
+- **Palearctic bands.** The latitudinal bands of subregions in the Palearctic come from three north–south splits at RMS > 1.5 (clusters 3, 6 and 9 at that cutoff). Each has a wide unresolved belt between its sides, at different latitudes. Closing the belts, by giving each split's unresolved cells to the nearer side where both sides are in reach, would give crisp borders. That was deferred.
+- **Parameters.** `radius`, `minpiece`, `minsize` and the tolerances are choices, not estimates.
