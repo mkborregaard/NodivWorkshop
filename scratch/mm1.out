@@ -1,0 +1,39 @@
+one member: rms>2 with lines 9/10, new rms>1.5 31, splits 40, drawn 823333 km
+  splits: 2·1 2·2 2·3 2·4 2·5 2·6 2·7 2·9 2·10 1.5·2 1.5·3 1.5·4 1.5·5 1.5·6 1.5·7 1.5·8 1.5·9 1.5·10 1.5·11 1.5·12 1.5·13 1.5·14 1.5·15 1.5·16 1.5·18 1.5·19 1.5·20 1.5·21 1.5·22 1.5·23 1.5·24 1.5·25 1.5·26 1.5·30 1.5·31 1.5·33 1.5·34 1.5·35 1.5·36 1.5·37
+  strict had: 2·1 2·2 2·3 2·4 2·5 2·6 2·7 2·9 2·10 1.5·2 1.5·3 1.5·4 1.5·5 1.5·6 1.5·7 1.5·8 1.5·9 1.5·11 1.5·12 1.5·13 1.5·14 1.5·16 1.5·19 1.5·20 1.5·21 1.5·22 1.5·23 1.5·24 1.5·25 1.5·26 1.5·30 1.5·33 1.5·34 1.5·35 1.5·36 1.5·37
+  rms>2 median share of covered cells resolved: strict 24%, one member 59%
+  rms>1.5 median share of covered cells resolved: strict 11%, one member 52%
+ 35.740234 seconds (430.98 M allocations: 19.199 GiB, 4.85% gc time, 1.42% compilation time)
+unmerged: drawn 784920 km, 37.1% shared, union 615405 km
+281.988680 seconds (15.06 M allocations: 12.597 GiB, 0.24% gc time, 0.13% compilation time)
+LoadError: UndefVarError: `sp_` not defined in local scope
+Suggestion: check for an assignment to a local variable that shadows a global of the same name.
+Stacktrace:
+  [1] top-level scope
+    @ /private/tmp/claude-502/-Users-cvg147--julia-dev-Nodiv/7c2f4f7d-4ce1-45f1-9af9-bf776d664cf1/scratchpad/q/cmd_38.jl:26
+  [2] include(mod::Module, _path::String)
+    @ Base ./Base.jl:309
+  [3] (::var"#8#9"{IOStream, String})()
+    @ Main /private/tmp/claude-502/-Users-cvg147--julia-dev-Nodiv/7c2f4f7d-4ce1-45f1-9af9-bf776d664cf1/scratchpad/server.jl:13
+  [4] (::Base.RedirectStdStream)(thunk::var"#8#9"{IOStream, String}, stream::IOStream)
+    @ Base ./stream.jl:1484
+  [5] #6
+    @ /private/tmp/claude-502/-Users-cvg147--julia-dev-Nodiv/7c2f4f7d-4ce1-45f1-9af9-bf776d664cf1/scratchpad/server.jl:10 [inlined]
+  [6] (::Base.RedirectStdStream)(thunk::var"#6#7"{IOStream, String}, stream::IOStream)
+    @ Base ./stream.jl:1484
+  [7] #4
+    @ /private/tmp/claude-502/-Users-cvg147--julia-dev-Nodiv/7c2f4f7d-4ce1-45f1-9af9-bf776d664cf1/scratchpad/server.jl:9 [inlined]
+  [8] open(::var"#4#5"{String}, ::String, ::Vararg{String}; kwargs::@Kwargs{})
+    @ Base ./io.jl:429
+  [9] open(::Function, ::String, ::String)
+    @ Base ./io.jl:426
+ [10] top-level scope
+    @ /private/tmp/claude-502/-Users-cvg147--julia-dev-Nodiv/7c2f4f7d-4ce1-45f1-9af9-bf776d664cf1/scratchpad/server.jl:8
+ [11] include(mod::Module, _path::String)
+    @ Base ./Base.jl:309
+ [12] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:344
+ [13] _start()
+    @ Base ./client.jl:577
+in expression starting at /private/tmp/claude-502/-Users-cvg147--julia-dev-Nodiv/7c2f4f7d-4ce1-45f1-9af9-bf776d664cf1/scratchpad/q/cmd_38.jl:26
+[elapsed 364.8 s]
