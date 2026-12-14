@@ -29,10 +29,10 @@ The user has not decided which is the main output: the **gridded regions** (this
 | Nodiv | `sos-consensus` (a4b7c06) | `sos_consensus` / `SOSConsensus`, tested; pushed to GitHub, **not released** (no version bump, no tag: the user said not yet) |
 | NodivWorkshop | `sos-consensus-regions` | 0d70655 regionalisation (`regions.jl`, script section), bc79b3f mean consensus SOS sheets and cluster depth tables, 2fb72eb PNG illustrations, plus this file. Pushed to GitHub |
 | NodivWorkshop | `sos-border-lines` → `sos-border-lines-maxwater` | Border-line alternative, in its own worktree (`NodivWorkshop-border-lines`), with an untracked `scratch/` of prototypes and figures whose `CLAUDE.md` is that work's status. Pushed to GitHub. Branched from 0d70655 |
-| NodivWorkshop | `main` | Pushed, pins the released Nodiv 0.3.0 |
-| NodivMakie | `main` | Clean, released v0.4.1 |
+| NodivWorkshop | `main` | Pushed, pins the released Nodiv 0.4.0 and NodivMakie v0.5.0 |
+| NodivMakie | `main` | Clean, released v0.5.0 |
 
-**Running it.** The workshop pins Nodiv 0.3.0, which has no `sos_consensus`, so the regionalisation only runs against the local Nodiv checkout on branch `sos-consensus`. Do it in a throwaway environment outside the repo (the workshop commits released versions only, never dev paths): a temporary project with the workshop's dependencies plus CSV, Clustering and Colors, and `[sources]` entries pointing Nodiv (and, if needed, NodivMakie) at the local checkouts. Then run `consensus_regions.jl` in it, after the last block of `script.jl` has written `data/script_results.jld2`; both work from the cached `data/node_analysis.jld2` (`res_e`, `res_g`). **Never re-run `node_metrics`** (the expensive step); nothing here invalidates the cache. To make the branch runnable from committed state, Nodiv needs a release (0.3.1) — the user's call.
+**Running it.** The workshop pins Nodiv 0.4.0, which has no `sos_consensus`, so the regionalisation only runs against a Nodiv with the `sos-consensus` commit on top of 0.4.0 (the branch was cut from 0.3.0 and must be rebased first: the cache, `data/node_analysis_nodiv0.4.jld2`, holds Nodiv 0.4 `NodeMetrics`). Do it in a throwaway environment outside the repo (the workshop commits released versions only, never dev paths): a temporary project with the workshop's dependencies plus CSV, Clustering and Colors, and `[sources]` entries pointing Nodiv (and, if needed, NodivMakie) at the local checkouts. Then run `consensus_regions.jl` in it, after the last block of `script.jl` has written `data/script_results.jld2`; both work from the cached `data/node_analysis_nodiv0.4.jld2` (`res_e`, `res_g`). **Never re-run `node_metrics`** (the expensive step); nothing here invalidates the cache. To make the branch runnable from committed state, Nodiv needs a release with `sos_consensus` (0.4.1) — the user's call.
 
 **Outputs** go to `figures/` (gitignored, on Google Drive): `Geo SOS regions.png`, `Env SOS regions.png`, `Env SOS consensus splits on the map.png`, the consensus split sheets, `Geo SOS consensus mean rms 1.5.png`, `Env SOS consensus mean rms 2.png`, `Cluster depth tables.pdf/.tex/.html` and the two `Cluster depths … .csv`.
 
@@ -57,7 +57,7 @@ The user has not decided which is the main output: the **gridded regions** (this
 2. **External validation** — none; the Holt et al. regions are ruled out (see above), so any other comparison is for the user to decide.
 3. **Attribution** — no table or map yet of which clusters (clades) draw each border, though the split signatures hold it.
 4. **Palearctic belts** — deferred by the user.
-5. **Reproducibility** — needs the Nodiv 0.3.1 release.
+5. **Reproducibility** — needs a Nodiv release with `sos_consensus` (0.4.1).
 
 ## Next step: the sensitivity check (proposal, to be agreed with the user)
 

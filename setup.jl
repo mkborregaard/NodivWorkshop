@@ -6,7 +6,7 @@
 # shared Google Drive folder `Nodiv/`:
 #
 #     Nodiv/
-#     ├── NodivWorkshop/data/      inputs and caches (objects.jld2, node_analysis.jld2)
+#     ├── NodivWorkshop/data/      inputs and caches (objects.jld2, node_analysis_nodiv0.4.jld2)
 #     ├── NodivWorkshop/figures/   outputs
 #     └── bow_images/              Birds of the World illustrations (private)
 #

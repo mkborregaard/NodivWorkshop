@@ -36,10 +36,10 @@ set_theme!(; colormap=Reverse(:Spectral))
 
 ### ---- Load the objects, the node analysis and the results of script.jl ---- ###
 
-# data/objects.jld2 is written by create_objects.jl, data/node_analysis.jld2 and
-# data/script_results.jld2 by script.jl (its last block saves the clusters)
+# data/objects.jld2 is written by create_objects.jl, data/node_analysis_nodiv0.4.jld2
+# and data/script_results.jld2 by script.jl (its last block saves the clusters)
 const OBJECTFILE = "data/objects.jld2"
-const CACHEFILE = "data/node_analysis.jld2"
+const CACHEFILE = "data/node_analysis_nodiv0.4.jld2"
 const SCRIPTFILE = "data/script_results.jld2"
 tree, birds_e, birds_g = load(OBJECTFILE, "tree", "birds_e", "birds_g")
 res_e, res_g = load(CACHEFILE, "res_e", "res_g")

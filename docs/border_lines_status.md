@@ -26,7 +26,7 @@ The user has not decided which is the main output: these **border lines**, or th
 
 - **Aim.** A paper arguing that biogeographic regionalisations are an artefact of many co-occurring phylogenetic splits. Each cluster of SOS-similar nodes gives one line, coloured by its cluster, so **lines = clusters**. Many near-parallel lines are mostly placement noise, and **merging = removing that noise**: keep fewer boundaries, each with an uncertain centre. Exact placement on land matters most. Lines at sea can sit anywhere, except around islands.
 - **Parameters** should be justifiable as noise or uncertainty scales, ideally estimated from the data, not tuned by eye.
-- **Never** run `node_metrics`/`node_analysis` (work from the cached `res_g` in `data/node_analysis.jld2`), and never run `script.jl` in this worktree. It has no `data/` link, so the script would start the expensive recompute. Load data from the main checkout's `data/` by absolute path, and don't copy or commit data.
+- **Never** run `node_metrics`/`node_analysis` (work from the cached `res_g` in `data/node_analysis_nodiv0.4.jld2`), and never run `script.jl` in this worktree. It has no `data/` link, so the script would start the expensive recompute. Load data from the main checkout's `data/` by absolute path, and don't copy or commit data.
 - Don't edit Nodiv or switch its branch. Write new code in BlueStyle and run JuliaFormatter on it only. Commit when the user asks, and push only when the user OKs that push.
 
 ## State of the code
@@ -91,4 +91,4 @@ Figures: `scratch/figs/sosign_raw_africa.png`, `sosign_joint300_africa.png`, `so
 3. The sea cap (3000 km?); merge scaling (fixed km vs half-width) and the land vs sea factor.
 4. Line style (strands per cluster vs strongest on top); outlines of strong areas as a second line type; dotting uncertain stretches by landmass.
 5. Leave-one-out uncertainty for line placement.
-6. The Nodiv 0.3.1 release. (The code now lives in `consensus_borders.jl` and its helpers, merged with the gridded regions on branch `sos-regionalisation`; see "Where the code is".)
+6. The Nodiv release with `sos_consensus` (0.4.1). (The code now lives in `consensus_borders.jl` and its helpers, merged with the gridded regions on branch `sos-regionalisation`; see "Where the code is".)

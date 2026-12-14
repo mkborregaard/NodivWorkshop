@@ -23,9 +23,9 @@ set_theme!(; colormap=Reverse(:Spectral))
 
 ### ---- Load the objects and the node analysis ---- ###
 
-# data/objects.jld2 is written by create_objects.jl, data/node_analysis.jld2 by script.jl
+# data/objects.jld2 is written by create_objects.jl, data/node_analysis_nodiv0.4.jld2 by script.jl
 const OBJECTFILE = "data/objects.jld2"
-const CACHEFILE = "data/node_analysis.jld2"
+const CACHEFILE = "data/node_analysis_nodiv0.4.jld2"
 tree, birds_e, birds_g, trait_pca = load(
     OBJECTFILE, "tree", "birds_e", "birds_g", "trait_pca"
 )
