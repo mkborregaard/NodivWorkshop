@@ -157,7 +157,7 @@ Unrelated pre-existing breakage, found while verifying: 5 failures in
 hover labels") made `taxa_text` emit an order line while the tests, last updated in the
 older e20fdac, still expected none. The behaviour matches the function's docstring, so
 the tests were brought up to date rather than the behaviour reverted, and a case for the
-`norders` cut-off was added. The suite passes, 38 tests.
+`norders` cut-off was added. The suite passed, 38 tests at the time.
 
 ## The species images
 

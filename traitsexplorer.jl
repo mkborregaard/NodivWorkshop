@@ -33,7 +33,7 @@ set_theme!(; colormap=Reverse(:Spectral))
 tree, birds_e, birds_g, trait_pca = load(
     "data/objects.jld2", "tree", "birds_e", "birds_g", "trait_pca"
 )
-res_e, res_g = load("data/node_analysis.jld2", "res_e", "res_g")
+res_e, res_g = load("data/node_analysis_nodiv0.4.jld2", "res_e", "res_g")
 
 # The same settings as the trait explorer in traitsscript.jl. The PCA axes are already on
 # the assemblages, joined on in create_objects.jl.

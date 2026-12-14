@@ -35,16 +35,16 @@ tree, birds_e, birds_g = load(OBJECTFILE, "tree", "birds_e", "birds_g")
 # per-cell SOS they are built on. This is the slow part - randomisations over the whole
 # tree, and ~18k cells for the geographic scan - so cache it: re-running the script just
 # reloads the results and jumps straight to the plotting below.
-const CACHEFILE = "data/node_analysis.jld2"
+const CACHEFILE = "data/node_analysis_nodiv0.4.jld2"
 if !isfile(CACHEFILE)
     res_e = node_metrics(birds_e, tree; nsims=200)
     res_g = node_metrics(birds_g, tree; nsims=200)
     jldsave(CACHEFILE; res_e, res_g)
 end
-# Each a NodeMetrics: nodes (in tree order), gnd, rms, sd, ses, pval, varying and sos
+# Each a NodeMetrics: nodes (in tree order), gnd, rms, sd, varying and sos
 res_e, res_g = load(CACHEFILE, "res_e", "res_g")
 
-const METRIC = :rms  # Alternatives are :pval and :gnd
+const METRIC = :rms  # The alternative is :gnd
 const THRESHOLD = 2
 const LOWTHRESHOLD = 1.5
 metric_e = getfield(res_e, METRIC)
