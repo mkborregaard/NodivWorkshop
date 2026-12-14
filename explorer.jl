@@ -2,7 +2,7 @@
 # the cached node analysis, each in its own window and linked: a node picked in one is shown
 # in the other too, if it has an SOS there. The script ends when both windows are closed.
 # Needs the setup in the README and the caches data/objects.jld2, written by
-# create_objects.jl, and data/node_analysis.jld2, written by script.jl.
+# create_objects.jl, and data/node_analysis_nodiv0.4.jld2, written by script.jl.
 #
 #     julia explorer.jl
 
@@ -23,7 +23,7 @@ include("functions.jl")
 set_theme!(; colormap=Reverse(:Spectral))
 
 tree, birds_e, birds_g = load("data/objects.jld2", "tree", "birds_e", "birds_g")
-res_e, res_g = load("data/node_analysis.jld2", "res_e", "res_g")
+res_e, res_g = load("data/node_analysis_nodiv0.4.jld2", "res_e", "res_g")
 
 # The same settings as the explorers in script.jl
 const IMAGEDIR = "bow_images/workshop_species"

@@ -80,7 +80,7 @@ anything.
 | Workshop scripts | Commit and push. |
 | Nodiv or NodivMakie | Release the package. In the workshop, run `Pkg.update("Nodiv")`, or for NodivMakie `Pkg.add(url="https://github.com/mkborregaard/NodivMakie.jl", rev="v<new tag>")`. Run the tests, then commit `Project.toml` and `Manifest.toml`. |
 | Species image list | Rerun `crosswalk.jl` in your local `bow_images/`, then copy `crosswalk.csv` and any new images in `320/` to `Nodiv/bow_images` in Drive. Nothing to commit. |
-| `objects.jld2`, `node_analysis.jld2`, figures | Replace the files in the Drive folder. People get them without running anything. |
+| `objects.jld2`, `node_analysis_nodiv0.4.jld2`, figures | Replace the files in the Drive folder. People get them without running anything. |
 
 ## What's here
 
@@ -147,8 +147,11 @@ windows, for example when running headless.
 
 ## The data pipeline
 
-The expensive step, `node_metrics(...; nsims=…)`, is cached in `data/node_analysis.jld2`
+The expensive step, `node_metrics(...; nsims=…)`, is cached in `data/node_analysis_nodiv0.4.jld2`
 (`res_e`, `res_g`). The scripts load it from there. Don't recompute it.
+The name carries the Nodiv version whose `NodeMetrics` it holds: `node_analysis.jld2` is
+the same result in the Nodiv 0.3 format (with the `ses` and `pval` scores that Nodiv 0.4
+removed), for branches not yet on Nodiv 0.4.
 
 1. `preprocess.jl` reads `data/Bird_data_PCA30.rds` through RCall, so it needs R with
    the `sf` and `ape` packages. The file holds the presences and grids for both spaces,
