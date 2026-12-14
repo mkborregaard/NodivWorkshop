@@ -156,3 +156,71 @@ overlap_geo_env = let fig = Figure(; size=(700, 550))
     fig
 end
 # save("figures/Geo $METRIC vs env overlap.png", overlap_geo_env)
+
+divergence_ages = node_ages(tree, allnodes)
+function divergence_through_time!(ax, classes; proportion=false)
+    if proportion
+        all_ages = sort([divergence_ages[n] for n in keys(classes)]; rev=true)
+        stairs!(
+            ax,
+            [all_ages; 0],
+            [eachindex(all_ages); length(all_ages)] ./ length(all_ages);
+            step=:post,
+            color=:gray50,
+            linestyle=:dash,
+            label="all nodes ($(length(all_ages)))",
+        )
+    end
+    for (k, (label, color)) in enumerate(DIVERGENCE_CLASSES)
+        k == 1 && continue
+        ages = sort([divergence_ages[n] for (n, c) in classes if c == k]; rev=true)
+        isempty(ages) && continue
+        counts = [eachindex(ages); length(ages)]
+        stairs!(
+            ax,
+            [ages; 0],
+            proportion ? counts ./ length(ages) : counts;
+            step=:post,
+            color,
+            linewidth=2,
+            label="$label ($(length(ages)))",
+        )
+    end
+    return ax
+end
+
+divergence_time = let fig = Figure(; size=(1200, 850))
+    for (row, threshold) in enumerate((DIVERGENCE_THRESHOLD, THRESHOLD))
+        classes = divergence_classes(
+            metric_g,
+            metric_e,
+            trait_overlap;
+            threshold,
+            overlap_threshold=OVERLAP_THRESHOLD,
+        )
+        criteria = "$METRIC > $threshold, trait overlap < $OVERLAP_THRESHOLD"
+        ax_count = Axis(
+            fig[row, 1];
+            title="Divergent nodes through time ($criteria)",
+            xlabel="node age (Myr)",
+            ylabel="cumulative nodes",
+            xreversed=true,
+            yscale=log10,
+            yticks=([1, 3, 10, 30, 100, 300], ["1", "3", "10", "30", "100", "300"]),
+        )
+        divergence_through_time!(ax_count, classes)
+        ax_prop = Axis(
+            fig[row, 2];
+            title="Proportion of each class through time",
+            xlabel="node age (Myr)",
+            ylabel="cumulative proportion of the class",
+            xreversed=true,
+        )
+        divergence_through_time!(ax_prop, classes; proportion=true)
+        Legend(fig[row, 3], ax_prop; framevisible=false)
+    end
+    linkxaxes!(contents(fig[:, 1:2])...)
+    fig
+end
+divergence_time
+# save("figures/Divergent nodes through time.png", divergence_time)
