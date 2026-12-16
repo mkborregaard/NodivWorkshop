@@ -235,6 +235,138 @@ mean_consensus_e = mean_consensus_sheet(
 mean_consensus_e
 save("figures/Env SOS consensus mean rms $THRESHOLD.png", mean_consensus_e)
 
+# Why clusters that look alike on the sheet above stay apart. Complete linkage merges two
+# clusters only if every member of one has |r| >= SIMCUT with every member of the other,
+# and the mean hides members that disagree. One column per cluster: its consensus on top,
+# each member's SOS below (oriented as in the consensus, titled with the node), all on the
+# colour scale of the mean sheet. Whole clusters are flipped to agree with the first one.
+# Each member gives its lowest |r| with every other cluster (and with whom) and within its
+# own; orange marks the members with |r| < SIMCUT against another cluster, the ones that
+# keep the clusters apart. |r| between two nodes is over the cells both cover.
+function cluster_comparison(cons, clusters, sos, birds, labels; ncolsub=2, panel=(330, 175))
+    vals = filter(!isnan, vec(cons.consensus))
+    lim = ceil(2 * quantile(abs.(vals), 0.98)) / 2    # as in mean_consensus_sheet
+    cmap = cgrad([:royalblue4, :royalblue, RGBf(0.92, 0.91, 0.88), :firebrick, :darkred])
+    idx = Dict(n => i for (i, n) in enumerate(clusters.nodes))
+    S = sos_similarity.(clusters.distances)
+    r2(x) = string(round(x; digits=2))
+    ks = [findfirst(==(c), cons.labels) for c in labels]
+    shared(k1, k2) =
+        (cons.coverage[:, k1] .>= cons.minmembers) .&
+        (cons.coverage[:, k2] .>= cons.minmembers)
+    consensus_r(k1, k2) =
+        cor(cons.consensus[shared(k1, k2), k1], cons.consensus[shared(k1, k2), k2])
+    flips = [consensus_r(ks[1], k) < 0 ? -1 : 1 for k in ks]
+    function drawmap!(ax, v, background)
+        hidedecorations!(ax)
+        hidespines!(ax)
+        sitemap!(
+            ax,
+            background,
+            birds;
+            colormap=[:gray86, :gray62],
+            colorrange=(0, 1),
+            empty_color=:white,
+        )
+        return sitemap!(
+            ax,
+            [isnan(x) ? NaN : clamp(x, -lim, lim) for x in v],
+            birds;
+            colormap=cmap,
+            colorrange=(-lim, lim),
+            empty_color=:transparent,
+        )
+    end
+
+    maxm = maximum(length(cons.members[k]) for k in ks)
+    nrow = 2 + cld(maxm, ncolsub)    # the consensus takes two rows
+    fig = Figure(; size=(panel[1] * ncolsub * length(ks) + 60, panel[2] * nrow + 170))
+    for (b, (c, k, f)) in enumerate(zip(labels, ks, flips))
+        col0 = (b - 1) * ncolsub
+        others = [(c2, k2) for (c2, k2) in zip(labels, ks) if c2 != c]
+        cov = cons.coverage[:, k]
+        ax = Axis(
+            fig[1:2, (col0 + 1):(col0 + ncolsub)];
+            title="C$c consensus (mean of $(length(cons.members[k])) members)" *
+                  (f < 0 ? ", flipped" : ""),
+            titlesize=14,
+            subtitle=join(
+                [
+                    "|r| with C$c2's consensus: $(r2(abs(consensus_r(k, k2))))" for
+                    (c2, k2) in others
+                ],
+                "\n",
+            ),
+            subtitlesize=11,
+            aspect=DataAspect(),
+        )
+        drawmap!(
+            ax,
+            [
+                n >= cons.minmembers ? f * x : NaN for
+                (n, x) in zip(cov, cons.consensus[:, k])
+            ],
+            [n >= 1 ? 1.0 : 0.0 for n in cov],
+        )
+        for (j, (node, o)) in enumerate(zip(cons.members[k], cons.orientation[k]))
+            row, col = fldmod1(j, ncolsub)
+            lines = String[]
+            weak = false
+            for (c2, k2) in others
+                rmin, nmin = minimum((S[idx[node], idx[n2]], n2) for n2 in cons.members[k2])
+                weak |= rmin < clusters.simcut
+                push!(lines, "min |r| with C$c2: $(r2(rmin)) ($nmin)")
+            end
+            within = minimum(S[idx[node], idx[n2]] for n2 in cons.members[k] if n2 != node)
+            push!(lines, "min |r| within C$c: $(r2(within))")
+            ax = Axis(
+                fig[2 + row, col0 + col];
+                title=node * (o * f < 0 ? " ⁻" : ""),
+                titlesize=12,
+                titlecolor=weak ? :darkorange3 : :black,
+                subtitle=join(lines, "\n"),
+                subtitlesize=9,
+                subtitlecolor=weak ? :darkorange3 : :gray30,
+                aspect=DataAspect(),
+            )
+            drawmap!(ax, f * o .* sos[node], zeros(length(sos[node])))
+        end
+    end
+    Colorbar(
+        fig[nrow + 1, :];
+        colormap=cmap,
+        limits=(-lim, lim),
+        vertical=false,
+        flipaxis=false,
+        width=Relative(0.6),
+        label="SOS, oriented (⁻ = sign flipped to agree; clipped at ±$lim). Consensus: dark " *
+              "grey = fewer than $(cons.minmembers) members cover the cell. Members: light " *
+              "grey = site without an SOS for that node.\nOrange = the node has |r| < " *
+              "$(clusters.simcut) with at least one member of another cluster, which keeps " *
+              "the clusters apart under complete linkage. |r| between nodes over the cells " *
+              "both cover.",
+    )
+    colgap!(fig.layout, 8)
+    for b in 1:(length(ks) - 1)
+        colgap!(fig.layout, b * ncolsub, 40)
+    end
+    return fig
+end
+# Pairs that look alike on the geographic sheet at rms > LOWTHRESHOLD. The cluster labels
+# are those of that sheet, so check them against it if the clusters change.
+for labels in ([17, 11], [21, 24, 36], [1, 5], [22, 26], [5, 9])
+    fig = cluster_comparison(cons_low_g, lowclusters_g, res_g.sos, birds_g, labels)
+    name = join("C" .* string.(labels), " ")
+    Label(
+        fig[0, :],
+        "Geographic SOS clusters (rms > $LOWTHRESHOLD): " *
+        join("C" .* string.(labels), " vs ");
+        fontsize=18,
+        font=:bold,
+    )
+    save("figures/Geo SOS cluster comparison $name.png", fig)
+end
+
 # Age and depth in the tree of each cluster's nodes, as journal-style tables: LaTeX
 # (booktabs) for a manuscript, and HTML to print to PDF from a browser.
 depths_low_g = cluster_depths(cons_low_g, tree)
