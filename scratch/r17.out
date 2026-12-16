@@ -1,0 +1,5 @@
+rms > 1.7: 90 divergent nodes, 23 clusters of 2 or more (rms > 1.5: 156 nodes, 39 clusters; rms > 2: 40 nodes, 10)
+147.254253 seconds (13.90 M allocations: 8.198 GiB, 0.62% gc time)
+onemember_p50_rms17: 25 splits (rms>2 9, new rms>1.7 16); unmerged 333721 km; merged drawn 451273 km, 79.3% shared, union 233417 km; closed loops 3
+
+[elapsed 197.2 s]

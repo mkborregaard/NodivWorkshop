@@ -1,0 +1,10 @@
+# Holds absolute ~/.julia/dev paths; see README.md for rebuilding the environment.
+env/Manifest.toml
+# Most exploratory figures stay local on the machine that made them (user's choice, 4 Dec 2026).
+figs/*
+!figs/sosign_raw_africa.png
+!figs/sosign_joint300_africa.png
+!figs/sosign_joint_own100_shared200.png
+!figs/sosign_joint300_seasia.png
+!figs/seasia_borneo.png
+!figs/cluster_sheet_*.png

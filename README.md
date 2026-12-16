@@ -90,7 +90,9 @@ anything.
 | `traitsexplorer.jl` | Opens the trait explorer from a terminal. |
 | `script.jl` | The main analysis. Work through it interactively, a line or a block at a time. It is not meant to be run top to bottom. |
 | `traitsscript.jl` | The analysis of the clades' traits: the PCA of the AVONET morphometrics, the trait explorer, and the overlap of the child clades in trait space. Worked through the same way. |
+| `consensus_regions.jl`, `consensus_borders.jl` | Exploratory regionalisation from the consensus splits of the SOS clusters: gridded regions, and border lines of the same splits. Run `script.jl` first (its last block saves the clusters), then `consensus_regions.jl`, then `consensus_borders.jl`; each loads the `.jld2` file the one before it saves. They need the unreleased `sos_consensus` from Nodiv. See `docs/sos_pattern_grouping_design.md`. |
 | `functions.jl`, `traitfunctions.jl` | Finished helper functions for the scripts. |
+| `consensus_regions_functions.jl`, `consensus_borders_functions.jl`, `consensus_borders_joint.jl` | Exploratory helper functions for the two `consensus_*` scripts. |
 | `preprocess.jl` | Cleans the raw data into `data/clean/`. |
 | `create_objects.jl` | Builds the tree and the assemblages from the cleaned data. |
 | `setup.jl` | Setup and updates (see above). |
@@ -134,7 +136,12 @@ Open a REPL with `julia --project=.` (or use VS Code) and evaluate the `using` b
 `include("functions.jl")` at the top first. After that, go through the script in any order.
 
 Every figure is kept in a variable (`richness_g`, `metric_tree_e`, `heat_g`,
-`tree_clusters_e`, …). Evaluate the variable to show the figure. Below each figure is a
+`tree_clusters_e`, …). Evaluate the variable to show the figure. The figures of the
+divergent nodes and their SOS clusters are made at both rms cuts, 2 (`THRESHOLD`) and 1.5
+(`LOWTHRESHOLD`). Each is kept in a Dict keyed by the cut (`tree_clusters_g[1.5]`), and
+the cut is in its title and file name (`Geo SOS clusters on the phylogeny rms 1.5.png`).
+The cluster numbers belong to their cut: cluster 3 at rms > 2 is not cluster 3 at
+rms > 1.5. Below each figure is a
 commented-out `save("figures/…", fig)` line. Uncomment it to write the figure to Drive.
 GLMakie writes raster formats. For vector files, use
 `save("figures/name.pdf", fig; backend = CairoMakie)`. The `node_panel_pdf` calls at the

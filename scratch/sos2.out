@@ -1,0 +1,20 @@
+  sweep 1 (pull 0.80): 1161123 nodes changed
+  sweep 2 (pull 0.60): 68486 nodes changed
+  sweep 3 (pull 0.40): 6314 nodes changed
+  sweep 4 (pull 0.20): 32377 nodes changed
+  sweep 5 (pull 0.00): 8914 nodes changed
+  sweep 6 (pull 0.00): 136 nodes changed
+  sweep 7 (pull 0.00): 8 nodes changed
+  sweep 8 (pull 0.00): 8 nodes changed
+  sweep 9 (pull 0.00): 8 nodes changed
+  sweep 10 (pull 0.00): 8 nodes changed
+  sweep 11 (pull 0.00): 8 nodes changed
+  sweep 12 (pull 0.00): 8 nodes changed
+  sweep 13 (pull 0.00): 8 nodes changed
+  sweep 14 (pull 0.00): 8 nodes changed
+  sweep 15 (pull 0.00): 8 nodes changed
+  sweep 16 (pull 0.00): 0 nodes changed
+1238.254914 seconds (58.98 M allocations: 51.988 GiB, 0.49% gc time, 0.00% compilation time)
+joint λ 300: 43 splits, drawn 2258433 km, 92.4% shared, union 723383 km, pieces median 8, closed loops 300
+
+[elapsed 1793.5 s]

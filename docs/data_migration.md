@@ -163,10 +163,11 @@ the tests were brought up to date rather than the behaviour reverted, and a case
 
 `bow_images/` is private and git-ignores its own contents, so it was outside the
 migration — but the new tree invalidated its name crosswalk, and the folder had gone
-missing from the repo. It was restored from `My Drive/Nodiv/bow_images`: 11,055 JPEGs in
-`320/`, named by Birds of the World asset id, plus `manifest.csv` and `crosswalk.jl`.
-`workshop_species/`, the folder the scripts actually look for, is not stored anywhere —
-`crosswalk.jl` derives it as symlinks into `320/` named by the tree's species.
+missing from the repo. It was restored from `My Drive/Nodiv/bow_images`: 11,055 of the
+11,074 illustrations in `320/`, named by Birds of the World asset id, plus `manifest.csv`
+and `crosswalk.jl`. `workshop_species/`, the folder the scripts actually look for, is not
+stored anywhere — `crosswalk.jl` derives it as symlinks into `320/` named by the tree's
+species.
 
 Rebuilding it needed a fix first: `crosswalk.jl`'s own Newick reader stripped whitespace
 from each label but not quotes, and Phylo.jl's writer quotes every label, so each name
@@ -187,8 +188,16 @@ Rebuilt against `McTavish_2025`:
 Reusing the Jetz-era crosswalk would have matched only 7,381, since McTavish and Birds of
 the World are both eBird/Clements-based while BirdTree is not — the fuzzy matching now
 only has to cover the residue. The 373 are species Birds of the World lumps differently,
-concentrated in Thraupidae, Columbidae and Picidae. A further 8 links point at assets that
-failed in the original download (`failed_assets.txt`), so 9,973 species have an image.
+concentrated in Thraupidae, Columbidae and Picidae.
+
+The 19 assets the September download had left in `failed_assets.txt` turned out not to be
+failures. Twelve of them Birds of the World serves as PNG, and `fetch_bow_images.jl`
+accepted only `image/jpeg` — it discarded them and recorded them as failed. It now takes
+either type and gives the file the extension of the type served, and `crosswalk.jl` links
+to whichever is there; `SpeciesImages` already read both. Re-running it fetched all 19, the
+other seven having been genuine transient failures, so `320/` now holds every illustration
+and all 9,981 links resolve. Its coverage report had the same quote bug as `crosswalk.jl`
+and so reported 0 of 10,354; it now agrees with the crosswalk at 9,553 exact matches.
 
 Verified by rebuilding the exact-match set independently from `manifest.csv` and
 comparing: all 9,553 present, no asset-id mismatch, no link naming a species absent from
